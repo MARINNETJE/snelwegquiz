@@ -184,7 +184,7 @@ const FACTS={
  A9:'De A9 loopt van Alkmaar door de Wijkertunnel onder het Noordzeekanaal, met een boog om Amsterdam heen langs Schiphol, naar de A1 bij Diemen. Knooppunt Holendrecht is het drukste stuk.',
  A10:'De A10 is de ring om Amsterdam, ruim 32 km lang. De afritten heten s101 tot en met s118, naar de stadsroute waar je op uitkomt. De ring is rond sinds 1990, toen de Zeeburgertunnel openging.',
  A28:'De A28 loopt van knooppunt Rijnsweerd bij Utrecht via Amersfoort, Zwolle en Assen naar Groningen: 187 km lang.',
- A4:'De A4 loopt van Amsterdam via Leiden en Den Haag naar Rotterdam en gaat daar via de Beneluxtunnel onder de Nieuwe Maas door.',
+ A4:'De A4 loopt van Amsterdam via Leiden en Den Haag naar Rotterdam en gaat daar via de Beneluxtunnel onder de Nieuwe Maas door. Bij het Beneluxplein houdt hij op, maar bij Dinteloord gaat hij weer verder: via Steenbergen en Bergen op Zoom naar de Belgische grens. Het gat daartussen rijd je over de A29.',
  A12:'De A12 is de oudste snelweg van Nederland: het eerste stuk, tussen Voorburg en Zoetermeer, ging in 1937 open. Hij loopt van Den Haag via Gouda en Utrecht naar Arnhem en de Duitse grens.',
  A13:'De A13 verbindt Den Haag met Rotterdam en loopt langs Delft en Rotterdam The Hague Airport. Bij knooppunt Zestienhoven, vlak bij het vliegveld, sluit de nieuwe A16 aan.',
  A15:'De A15 begint op de Maasvlakte, loopt dwars door de haven en gaat via Gorinchem richting Nijmegen.',
@@ -195,6 +195,9 @@ const FACTS={
  A29:'De A29 gaat via de Heinenoordtunnel en de Haringvlietbrug richting Bergen op Zoom.',
  A44:'De A44 loopt van Wassenaar langs Leiden en door de Bollenstreek naar knooppunt Burgerveen bij Schiphol, waar hij op de A4 aansluit.'
 };
+/* Extra A-schildjes voor wegen die uit losse stukken bestaan (lengte, breedte; wordt naar het dichtstbijzijnde
+   punt van de weg getrokken). Het gewone schildje komt uit de data; dit geldt in elk niveau waar het stuk op de kaart staat. */
+const EXTRA_SHIELDS={A4:[[4.33,51.56]]};
 /* Per niveau: startbeeld, kleinste zoom (wordt verder verlaagd tot de hele quizwegen passen), plaatsnamen en waar knooppuntlabels staan (standaard rechts van de stip). */
 const LEVELS={
  1:{name:'Ring Rotterdam',short:'Rotterdam',home:[[51.845,4.235],[51.985,4.62]],minZoom:9,
@@ -287,7 +290,15 @@ function loadLevel(n){
  IDS.forEach(id=>grp.addLayer(RD[id]=L.polyline(ROADS[id].lines,{className:'rd',interactive:false})));
  IDS.forEach(id=>{grp.addLayer(HIT[id]=L.polyline(ROADS[id].lines,{className:'hit',bubblingMouseEvents:false}));HIT[id].on('click',()=>answerTap(id))});
  JN.forEach((j,i)=>grp.addLayer(JM[i]=L.marker(j.c,{...M,icon:icon('jn '+(C.pos[j.n]||''),`<i></i><b>${j.n}</b>`)})));
- IDS.forEach(id=>grp.addLayer(SH[id]=L.marker(ROADS[id].label,{...M,zIndexOffset:1000,icon:icon('shield',`<span>${id}</span>`)})));
+ IDS.forEach(id=>{
+  const spots=[ROADS[id].label];
+  // Extra schildje alleen als dat stuk van de weg in dit niveau echt op de kaart staat (binnen ± 5 km).
+  for(const [lo,la] of EXTRA_SHIELDS[id]||[]){
+   const want=L.latLng(la,lo),near=ROADS[id].lines.flat().map(c=>L.latLng(c)).reduce((a,b)=>a.distanceTo(want)<b.distanceTo(want)?a:b);
+   if(near.distanceTo(want)<5000)spots.push(near);
+  }
+  SH[id]=spots.map(c=>{const m=L.marker(c,{...M,zIndexOffset:1000,icon:icon('shield',`<span>${id}</span>`)});grp.addLayer(m);return m});
+ });
  IDS.forEach(id=>{el(HIT[id]).dataset.id=id;el(RD[id]).dataset.id=id});
  S=loadS(n);Q=null;
  $('lvname').textContent=`Niveau ${n} · ${C.name}`;
@@ -333,10 +344,11 @@ function pick(keys,avoid){
  let r=Math.random()*tot;for(const k of ks){r-=weightOf(k);if(r<=0)return k}return ks[ks.length-1];
 }
 const sh=id=>`<span class="sh">${id}</span>`;
+const shOn=(id,on=true)=>SH[id].forEach(m=>el(m).classList.toggle('on',on));
 const roadCls=(id,c)=>{el(RD[id]).setAttribute('class','rd'+(c?' '+c:''));if(c&&c!=='dim')RD[id].bringToFront()};
 
 function clearMap(){
- IDS.forEach(id=>{el(RD[id]).setAttribute('class','rd');el(SH[id]).classList.remove('on')});
+ IDS.forEach(id=>{el(RD[id]).setAttribute('class','rd');shOn(id,false)});
  JM.forEach(m=>el(m).classList.remove('hl'));
  fig.classList.remove('tapmode');
  IDS.forEach(id=>HIT[id].bringToFront());
@@ -407,8 +419,8 @@ function answerTap(id){
  Q.answered=true;fig.classList.remove('tapmode');
  const t=Q.t,good=id===t;
  IDS.forEach(i=>{if(i!==t&&i!==id)roadCls(i,'dim')});
- if(!good){roadCls(id,'bad');el(SH[id]).classList.add('on')}
- roadCls(t,'ok');el(SH[t]).classList.add('on');
+ if(!good){roadCls(id,'bad');shOn(id)}
+ roadCls(t,'ok');shOn(t);
  record(t,good);
  feedback(good,good?'Goed zo!':`Dat was de ${id}. De ${t} is groen.`,FACTS[t]||'');
  $('fb').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -419,11 +431,11 @@ function answerOpt(btn){
  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.v===Q.t)b.classList.add('ok')});
  if(!good)btn.classList.add('bad');
  if(Q.type==='name'){
-  roadCls(Q.t,'ok');el(SH[Q.t]).classList.add('on');
+  roadCls(Q.t,'ok');shOn(Q.t);
   record(Q.t,good);
   feedback(good,good?'Goed zo!':`Nee, dit is de ${Q.t}.`,FACTS[Q.t]||'');
  }else{
-  const j=JN[Q.j];j.r.forEach(r=>{roadCls(r,'ok');el(SH[r]).classList.add('on')});
+  const j=JN[Q.j];j.r.forEach(r=>{roadCls(r,'ok');shOn(r)});
   record(Q.key,good);
   feedback(good,good?'Goed zo!':`Nee, bij knooppunt ${j.n} komen de ${j.r[0]} en de ${j.r[1]} samen.`,
    `Knooppunt ${j.n} verbindt de ${j.r[0]} en de ${j.r[1]}. Op de kaart zijn ze nu groen.`);

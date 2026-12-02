@@ -22,6 +22,8 @@ Taal van het spel: Nederlands. Het moet goed werken op een telefoon.
   nummers in OSM (`ref=A7;A8`) hoort bij beide wegen.
 - In `index.html`: `FACTS` (weetje per weg, geldt in elk niveau) en `LEVELS` (naam, `short` voor de niveauknop, startbeeld,
   `minZoom`, plaatsnamen en `pos` = plek van knooppuntlabels: left/up/upleft/down, standaard rechts).
+  `EXTRA_SHIELDS`: extra A-schildje voor een weg uit losse stukken (nu de A4 bij Bergen op Zoom, die na een gat
+  waar je de A29 rijdt bij Dinteloord weer begint); verschijnt alleen als dat stuk in het niveau op de kaart staat.
   Hoe ver je mag uitzoomen en schuiven rekent `limits()` uit de quizwegen: tot ze helemaal in beeld passen.
   Optioneel `jnZoom`: bij een knooppuntvraag zoomt de kaart in op het knooppunt, en in de leerkaart zie je
   knooppuntnamen pas vanaf dat zoomniveau (nodig waar knooppunten dicht op elkaar liggen, zoals rond Amsterdam).

@@ -28,7 +28,7 @@ Taal van het spel: Nederlands. Het moet goed werken op een telefoon.
 - In `index.html`: `FACTS` (weetje per weg, geldt in elk niveau) en `LEVELS` (naam, `short` voor de niveauknop, startbeeld,
   `minZoom`, plaatsnamen en `pos` = plek van knooppuntlabels: left/up/upleft/down, standaard rechts).
   `EXTRA_SHIELDS`: extra A-schildje voor een weg uit losse stukken (nu de A4 bij Bergen op Zoom, die na een gat
-  waar je de A29 rijdt bij Dinteloord weer begint); verschijnt alleen als dat stuk in het niveau op de kaart staat.
+  waar je de A15 en A29 rijdt bij knooppunt Sabina weer begint); verschijnt alleen als dat stuk in het niveau op de kaart staat.
   Hoe ver je mag uitzoomen en schuiven rekent `limits()` uit de quizwegen: tot ze helemaal in beeld passen.
   Optioneel `jnZoom`: bij een knooppuntvraag zoomt de kaart in op het knooppunt, en in de leerkaart zie je
   knooppuntnamen pas vanaf dat zoomniveau (nodig waar knooppunten dicht op elkaar liggen, zoals rond Amsterdam).
@@ -84,8 +84,8 @@ herhalingsniveau met alles samen op één kaart. Een nieuw niveau speel je vrij 
    Batadorp, Leenderheide, Zaarderheiken, Het Vonderen, Kerensheide, Kunderberg.
 9. Herhaling heel Nederland (klaar): alle quizwegen en alle 63 knooppunten van niveau 1 t/m 8.
    Uitgezoomd staan de schildjes rond Amsterdam en Rotterdam dicht op elkaar; inzoomen helpt.
-Weetjes van de nieuwe wegen (niveau 6–8) zijn uit eigen kennis en de OSM-ligging geschreven, nog niet nagekeken bij
-Rijkswaterstaat.
+Weetjes van niveau 6–8 en de A4/A29 zijn op 2 dec 2026 nagekeken op rijkswaterstaat.nl/wegen/wegenoverzicht/aNN, met
+nl.wikipedia (Rijksweg NN) voor knooppunten en gedeelde stukken.
 
 ## Ideeën voor later
 - Routevragen: "Welke wegen neem je van Rotterdam naar Breda?"

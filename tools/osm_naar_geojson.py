@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LEVELS = {
     1: {
         "name": "Ring Rotterdam",
-        # Zuidgrens tot onder Dinteloord, zodat de A59 (contextweg) zichtbaar is waar de A29 en A4 erop aansluiten.
+        # Zuidgrens tot onder knooppunt Sabina (Willemstad), zodat de A59 (contextweg) zichtbaar is waar de A29 en A4 erop aansluiten.
         "bbox": (51.6, 4.0, 52.1, 4.8),  # zuid, west, noord, oost
         "tolerance": 25,  # Douglas-Peucker, meters
         "quiz": ["A4", "A13", "A15", "A16", "A20", "A24", "A29"],

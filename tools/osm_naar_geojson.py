@@ -83,8 +83,8 @@ LEVELS = {
         "name": "Amsterdam en omgeving",
         "bbox": (52.2, 4.55, 52.56, 5.2),
         "tolerance": 40,
-        "quiz": ["A1", "A2", "A4", "A5", "A6", "A7", "A8", "A9", "A10"],
-        "context": ["A22", "A44", "A200", "A208"],
+        "quiz": ["A1", "A2", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A22", "A200"],
+        "context": ["A44"],  # A208 is sinds 2009 geen snelweg meer (70 km/u)
         "labels": {
             "A1": (5.07, 52.32), "A2": (4.96, 52.26), "A4": (4.7, 52.27), "A5": (4.725, 52.32),
             "A6": (5.15, 52.36), "A7": (4.9, 52.5), "A8": (4.85, 52.445), "A9": (4.68, 52.4),
@@ -103,6 +103,9 @@ LEVELS = {
             ("Raasdorp", "Knooppunt Raasdorp", "A5", "A9"),
             ("De Hoek", "Knooppunt De Hoek", "A4", "A5"),
             ("Muiderberg", "Knooppunt Muiderberg", "A1", "A6"),
+            ("Rottepolderplein", "Knooppunt Rottepolderplein", "A9", "A200"),
+            ("Velsen", "Knooppunt Velsen", "A9", "A22"),
+            ("Beverwijk", "Knooppunt Beverwijk", "A9", "A22"),
         ],
     },
     4: {
@@ -131,8 +134,8 @@ LEVELS = {
         "bbox": (51.6, 4.0, 52.56, 5.5),
         "tolerance": 50,
         "quiz": ["A1", "A2", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A12", "A13", "A15",
-                 "A16", "A20", "A24", "A27", "A28", "A29", "A44"],
-        "context": ["A22", "A38", "A59", "A200", "A208"],
+                 "A16", "A20", "A22", "A24", "A27", "A28", "A29", "A44", "A200"],
+        "context": ["A38", "A59"],
         "labels": {},  # hieronder samengesteld uit niveau 2, 3 en 4
         "junctions": [],  # hieronder: alle knooppunten van niveau 1 t/m 4
     },
@@ -155,8 +158,8 @@ LEVELS = {
         "name": "Oost",
         "bbox": (51.75, 5.3, 52.55, 7.1),
         "tolerance": 60,
-        "quiz": ["A1", "A12", "A15", "A18", "A30", "A35", "A50"],
-        "context": ["A2", "A27", "A28", "A73", "A325", "A348"],
+        "quiz": ["A1", "A12", "A15", "A18", "A30", "A35", "A50", "A325", "A326", "A348"],
+        "context": ["A2", "A27", "A28", "A73"],
         "labels": {"A1": (6.35, 52.26), "A30": (5.6, 52.12)},
         "junctions": [
             ("Beekbergen", "Knooppunt Beekbergen", "A1", "A50"),
@@ -167,14 +170,18 @@ LEVELS = {
             ("Oud-Dijk", "Knooppunt Oud-Dijk", "A12", "A18"),
             ("Maanderbroek", "Knooppunt Maanderbroek", "A12", "A30"),
             ("Valburg", "Knooppunt Valburg", "A15", "A50"),
+            ("Velperbroek", "Knooppunt Velperbroek", "A12", "A348"),
+            ("Ressen", "Knooppunt Ressen", "A15", "A325"),
+            ("Bankhoef", "Knooppunt Bankhoef", "A50", "A326"),
         ],
     },
     8: {
         "name": "Zuid",
         "bbox": (50.7, 3.3, 51.9, 6.3),
         "tolerance": 60,
-        "quiz": ["A2", "A4", "A16", "A17", "A27", "A50", "A58", "A59", "A65", "A67", "A73", "A76", "A79"],
-        "context": ["A15", "A29", "A256", "A270", "A77"],
+        "quiz": ["A2", "A4", "A16", "A17", "A27", "A50", "A58", "A59", "A65", "A67", "A73", "A76", "A77", "A79",
+                 "A256", "A270"],
+        "context": ["A15", "A29"],
         "labels": {},
         "junctions": [
             ("Markiezaat", "Knooppunt Markiezaat", "A4", "A58"),
@@ -196,6 +203,15 @@ LEVELS = {
             ("Het Vonderen", "Knooppunt Het Vonderen", "A2", "A73"),
             ("Kerensheide", "Knooppunt Kerensheide", "A2", "A76"),
             ("Kunderberg", "Knooppunt Kunderberg", "A76", "A79"),
+            ("Galder", "Knooppunt Galder", "A16", "A58"),
+            ("Klaverpolder", "Knooppunt Klaverpolder", "A16", "A17"),
+            ("Noordhoek", "Knooppunt Noordhoek", "A17", "A59"),
+            ("Zoomland", "Knooppunt Zoomland", "A4", "A58"),
+            ("De Hogt", "Knooppunt De Hogt", "A2", "A67"),
+            ("Hintham", "Knooppunt Hintham", "A2", "A59"),
+            ("Kruisdonk", "Knooppunt Kruisdonk", "A2", "A79"),
+            ("Rijkevoort", "Knooppunt Rijkevoort", "A73", "A77"),
+            ("De Poel", "Knooppunt De Poel", "A58", "A256"),
         ],
     },
     9: {
@@ -203,7 +219,7 @@ LEVELS = {
         "bbox": (50.7, 3.3, 53.6, 7.3),
         "tolerance": 120,
         "quiz": [],  # hieronder: alle quizwegen van niveau 1 t/m 8
-        "context": ["A22", "A38", "A200", "A208", "A256", "A270", "A325", "A326", "A348", "A77"],
+        "context": ["A38"],
         "labels": {},
         "junctions": [],  # hieronder: alle knooppunten van niveau 1 t/m 8
     },
@@ -215,6 +231,12 @@ LEVELS[9]["quiz"] = sorted({r for n in range(1, 9) for r in LEVELS[n]["quiz"]}, 
 LEVELS[9]["context"] = [r for r in LEVELS[9]["context"] if r not in LEVELS[9]["quiz"]]
 LEVELS[9]["labels"] = {**LEVELS[5]["labels"], **LEVELS[6]["labels"], **LEVELS[7]["labels"]}
 LEVELS[9]["junctions"] = list({j[0]: j for n in range(1, 9) for j in LEVELS[n]["junctions"]}.values())
+# Knooppunten tussen twee gebieden (de ene weg is in het ene niveau quizweg, de andere in het andere):
+# alleen in het herhalingsniveau, waar beide wegen quizweg zijn. Nodig voor kloppende routevragen.
+LEVELS[9]["junctions"] += [
+    ("Hattemerbroek", "Knooppunt Hattemerbroek", "A28", "A50"),
+    ("Deil", "Knooppunt Deil", "A2", "A15"),
+]  # Hellegatsplein niet: volgens Rijkswaterstaat begint de A59 pas bij Sabina
 
 QUERY = """[out:json][timeout:300];
 area["ISO3166-1"="NL"]["admin_level"="2"]->.nl;

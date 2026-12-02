@@ -38,7 +38,23 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,syste
 .bar i{position:absolute;inset:0 auto 0 0;background:#ffd23f;border-radius:4px;transition:width .4s}
 .bar em{position:absolute;left:80%;top:-2px;bottom:-2px;width:2px;background:#fff}
 .q{margin:14px 0 8px;font-size:clamp(19px,4vw,24px);font-weight:800;line-height:1.2;min-height:1.2em;text-wrap:balance}
-.q .sh{display:inline-block;background:var(--shield);color:#fff;border-radius:6px;padding:1px 9px 0;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--shield);margin:0 2px}
+/* Tijdrit: grote klok in het bord, de gewone tellers wijken. */
+.timer{display:none;font-weight:800;font-size:22px;background:#ffd23f;color:#12202f;border-radius:8px;padding:2px 12px}
+.tijdrit .timer{display:block}.tijdrit .stats{display:none}
+.tijdrit #tijd{background:var(--bad);color:#fff;border-color:var(--bad)}
+/* Voortgang */
+#prog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);max-height:86vh;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#prog::backdrop{background:rgba(0,0,0,.45)}
+.phead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:var(--sign);color:#fff;font-size:18px}
+.phead .tool{color:#fff;border-color:rgba(255,255,255,.6);min-height:40px}
+.psum{margin:12px 16px 4px;font-weight:600}
+#plist{list-style:none;margin:0;padding:4px 16px 16px;display:grid;gap:8px}
+#plist li{display:grid;grid-template-columns:1fr 90px;gap:2px 10px;align-items:center;background:var(--card);border-radius:10px;padding:8px 12px}
+.pl{font-weight:700;overflow-wrap:anywhere}.pc{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.pb{height:10px;border-radius:5px;background:light-dark(#e3e8ee,#26364a);overflow:hidden}
+.pb i{display:block;height:100%}.pb i.g{background:var(--ok)}.pb i.m{background:#f0a400}.pb i.b{background:var(--bad)}
+.jn.start i{border-color:var(--ok)}
+.sh,.q .sh{display:inline-block;background:var(--shield);color:#fff;border-radius:6px;padding:1px 9px 0;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--shield);margin:0 2px}
 .fig{position:relative;width:100%;height:clamp(300px,62vh,580px);flex:none;background:var(--land);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 #map{position:absolute;inset:0;background:var(--land);font:inherit}
 .note{font-size:13px;color:var(--muted);margin:10px 2px 0}
@@ -139,6 +155,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
       <span><b id="st">0</b>reeks</span>
       <span><b id="bs">0</b>record</span>
     </div>
+    <div class="timer" id="timer" aria-live="off"></div>
     <div class="bar" title="Score van je laatste 20 antwoorden. Haal 80% om dit niveau af te ronden."><i id="pb" style="width:0"></i><em></em></div>
   </header>
   <nav class="levels" id="levels" aria-label="Niveaus"></nav>
@@ -148,9 +165,18 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <div class="fb" id="fb"><strong id="fbt"></strong><p id="fbx"></p><button class="go" id="next">Volgende vraag</button></div>
   <div class="done" id="done"><strong id="dt"></strong><span id="dx"></span><button class="go" id="nextlvl" hidden></button></div>
 
+  <div class="done" id="tres"></div>
+
   <div class="tools">
+    <button class="tool" id="tijd">Tijdrit (60 s)</button>
+    <button class="tool" id="voortgang">Voortgang</button>
     <button class="tool" id="reset">Dit niveau opnieuw</button>
   </div>
+  <dialog id="prog" aria-labelledby="ptitle">
+    <div class="phead"><strong id="ptitle">Voortgang</strong><button class="tool" id="pclose">Sluiten</button></div>
+    <p class="psum" id="psum"></p>
+    <ul id="plist"></ul>
+  </dialog>
   <p class="note">De wegen komen uit OpenStreetMap. Je kunt in- en uitzoomen en de kaart verschuiven. Stippellijntjes zijn snelwegen die niet in dit niveau zitten. Met de knop Leerkaart zie je alle nummers, en de knooppuntnamen als je inzoomt.</p>
  </div>
  <div class="fig" id="fig"><div id="map" role="application" aria-label="Kaart van de snelwegen"></div>
@@ -186,7 +212,7 @@ const FACTS={
  A7:'De A7 begint bij knooppunt Zaandam en loopt via Purmerend en Hoorn over de Afsluitdijk door Friesland en Groningen naar de Duitse grens bij Bad Nieuweschans.',
  A8:'De A8 is maar zo\'n 10 km lang: van het Coenplein naar Zaandam. Er zit een beweegbare brug in, de Coenbrug.',
  A9:'De A9 loopt van Alkmaar door de Wijkertunnel onder het Noordzeekanaal, met een boog om Amsterdam heen langs Schiphol, naar de A1 bij Diemen. Knooppunt Holendrecht is het drukste stuk.',
- A10:'De A10 is de ring om Amsterdam, ruim 32 km lang. De afritten heten s101 tot en met s118, naar de stadsroute waar je op uitkomt. De ring is rond sinds 1990, toen de Zeeburgertunnel openging.',
+ A10:'De A10 is de ring om Amsterdam, ruim 32 km lang. De afritten zijn genummerd van 1 tot en met 18; afrit 12 brengt je op stadsroute s112, afrit 5 op s105, enzovoort. De ring is rond sinds 1990, toen de Zeeburgertunnel openging.',
  A28:'De A28 loopt van knooppunt Rijnsweerd bij Utrecht via Amersfoort, Zwolle en Assen naar Groningen: 187 km lang.',
  A4:'De A4 loopt van Amsterdam via Leiden en Den Haag naar Rotterdam en gaat daar via de Beneluxtunnel onder de Nieuwe Maas door. Bij het Beneluxplein houdt hij op, maar bij knooppunt Sabina (bij Willemstad) gaat hij weer verder: via Dinteloord, Steenbergen en Bergen op Zoom naar de Belgische grens. Het gat daartussen rijd je over de A15 en de A29.',
  A12:'De A12 is de oudste snelweg van Nederland: het eerste stuk, tussen Voorburg en Zoetermeer, ging in 1937 open. Hij loopt van Den Haag via Gouda en Utrecht naar Arnhem en de Duitse grens.',
@@ -212,11 +238,49 @@ const FACTS={
  A67:'De A67 loopt van de Belgische grens via Eindhoven naar Venlo en de Duitse grens. Rond Eindhoven rijden de A2 en de A67 een stuk over dezelfde weg.',
  A73:'De A73 loopt van knooppunt Ewijk bij Nijmegen langs de Maas via Venlo en Roermond naar knooppunt Het Vonderen, waar hij op de A2 aansluit.',
  A76:'De A76 loopt dwars door Zuid-Limburg: van de Belgische grens bij Stein via Heerlen naar de Duitse grens bij Aken.',
- A79:'De A79 loopt van Maastricht (knooppunt Kruisdonk) via Valkenburg naar Heerlen. Bij knooppunt Kunderberg kruist hij de A76.'
+ A79:'De A79 loopt van Maastricht (knooppunt Kruisdonk) via Valkenburg naar Heerlen. Bij knooppunt Kunderberg kruist hij de A76.',
+ A22:'De A22 loopt van knooppunt Velsen naar knooppunt Beverwijk, allebei aan de A9. Onderweg gaat hij door de Velsertunnel onder het Noordzeekanaal.',
+ A200:'De A200 is een kort stukje snelweg tussen Halfweg en Haarlem. Bij knooppunt Rottepolderplein gaat hij onder de A9 door. Richting Amsterdam gaat hij verder als N200.',
+ A256:'De A256 begint bij knooppunt De Poel aan de A58 bij Goes. Daarna gaat hij als N256 over de Zeelandbrug naar Zierikzee.',
+ A270:'De A270 verbindt Eindhoven met Helmond. Het snelwegstuk is maar kort, bij Nuenen.',
+ A325:'De A325 loopt van knooppunt Ressen aan de A15 naar Arnhem-Zuid. Richting Nijmegen heet de weg N325.',
+ A326:'De A326 verbindt de A50 bij knooppunt Bankhoef (bij Wijchen) met Nijmegen.',
+ A348:'De A348 begint bij knooppunt Velperbroek aan de A12 bij Arnhem en loopt richting Dieren. Na De Steeg heet hij N348.',
+ A77:'De A77 loopt van knooppunt Rijkevoort aan de A73 via Boxmeer, over de Maas, naar de Duitse grens bij Gennep. In Duitsland gaat hij verder als A57 naar Keulen.'
 };
 /* Extra A-schildjes voor wegen die uit losse stukken bestaan (lengte, breedte; wordt naar het dichtstbijzijnde
    punt van de weg getrokken). Het gewone schildje komt uit de data; dit geldt in elk niveau waar het stuk op de kaart staat. */
 const EXTRA_SHIELDS={A4:[[4.33,51.56]]};
+/* Bekende tunnels en bruggen in snelwegen: naam, soort, weg, lengte- en breedtegraad (uit OpenStreetMap).
+   Een vraag komt alleen in niveaus waar die weg een quizweg is en het kunstwerk ook echt op de weg ligt. */
+const KUNST=[
+ ['Gaasperdammertunnel','tunnel','A9',4.9732,52.3088],['Koning Willem-Alexandertunnel','tunnel','A2',5.7129,50.8499],
+ ['Rottemerentunnel','tunnel','A16',4.5024,51.9699],['Roertunnel','tunnel','A73',6.0012,51.1754],
+ ['Leidsche Rijntunnel','tunnel','A2',5.0719,52.0923],['Ketheltunnel','tunnel','A4',4.3609,51.9392],
+ ['Thomassentunnel','tunnel','A15',4.2277,51.9003],['Beneluxtunnel','tunnel','A4',4.3718,51.8992],
+ ['Velsertunnel','tunnel','A22',4.6543,52.4627],['Coentunnel','tunnel','A10',4.8638,52.4137],
+ ['Maasdeltatunnel','tunnel','A24',4.271,51.9046],['Botlektunnel','tunnel','A15',4.3307,51.8706],
+ ['Swalmentunnel','tunnel','A73',6.0314,51.2349],['Wijkertunnel','tunnel','A9',4.6707,52.4578],
+ ['Heinenoordtunnel','tunnel','A29',4.5116,51.8328],['Vlaketunnel','tunnel','A58',4.0063,51.467],
+ ['Zeeburgertunnel','tunnel','A10',4.974,52.3744],['Drechttunnel','tunnel','A16',4.6479,51.8092],
+ ['Noordtunnel','tunnel','A15',4.6533,51.8576],
+ ['Martinus Nijhoffbrug','brug','A2',5.2592,51.8225],['Rijnbrug bij Heteren','brug','A50',5.7683,51.9656],
+ ['Ketelbrug','brug','A6',5.6435,52.6114],['Merwedebrug','brug','A27',4.9429,51.8286],
+ ['Botlekbrug','brug','A15',4.3341,51.8719],['Moerdijkbrug','brug','A16',4.6367,51.7174],
+ ['Van Brienenoordbrug','brug','A16',4.5442,51.9023],['Hagesteinsebrug','brug','A27',5.1141,52.0004],
+ ['Coenbrug','brug','A8',4.8146,52.4626],['Galecopperbrug','brug','A12',5.0975,52.0607],
+ ['Stichtse Brug','brug','A27',5.3145,52.3037],['Tacitusbrug','brug','A50',5.7377,51.8852],
+ ['Maasbrug bij Boxmeer','brug','A77',5.9624,51.6636]
+];
+/* Afritten van de A10 (nummer, naam, lengte- en breedtegraad; uit OpenStreetMap). */
+const A10_AFRITTEN=[
+ [1,'Amsterdam-Hemhavens',4.855,52.4062],[2,'Amsterdam-Sloterdijk',4.8445,52.3888],[3,'Amsterdam-Westerpark',4.8448,52.38],
+ [4,'Amsterdam-Bos en Lommer',4.8446,52.3825],[5,'Amsterdam-De Baarsjes',4.8427,52.3749],[6,'Amsterdam-West',4.8423,52.3616],
+ [7,'Amsterdam-Slotervaart',4.8412,52.3484],[8,'Amsterdam-Oud Zuid',4.8649,52.339],[9,'Amsterdam-Buitenveldert',4.8965,52.3345],
+ [10,'Amsterdam-Rivierenbuurt',4.9186,52.3292],[11,'Amsterdam-Overamstel',4.9267,52.3315],[12,'Amsterdam-Centrum',4.9406,52.3367],
+ [13,'Amsterdam-Watergraafsmeer',4.9557,52.3442],[14,'Amsterdam-IJburg',4.9701,52.3633],[15,'Amsterdam-Nieuwendam',4.9696,52.3868],
+ [16,'Amsterdam-Noord',4.9463,52.4053],[17,'Amsterdam-Kadoelen',4.9123,52.4187],[18,'Amsterdam-Tuindorp Oostzaan',4.8759,52.4223]
+];
 /* Per niveau: startbeeld, kleinste zoom (wordt verder verlaagd tot de hele quizwegen passen), plaatsnamen en waar knooppuntlabels staan (standaard rechts van de stip). */
 const LEVELS={
  1:{name:'Ring Rotterdam',short:'Rotterdam',home:[[51.845,4.235],[51.985,4.62]],minZoom:9,
@@ -269,6 +333,7 @@ setTiles();darkMQ.addEventListener('change',setTiles);
 const icon=(cls,html)=>L.divIcon({className:cls,html,iconSize:[0,0]});
 const M={interactive:false,keyboard:false};
 const grp=L.layerGroup().addTo(map);
+const tmp=L.layerGroup().addTo(map);  // losse markering bij een vraag (tunnel, brug, afrit, start en eind van een route)
 const el=layer=>layer.getElement();
 let LV=1,HOME=null,ALL=null,IDS=[],JN=[],RD={},HIT={},SH={},JM=[];
 let S=null,Q=null;
@@ -331,6 +396,8 @@ function loadLevel(n){
   SH[id]=spots.map(c=>{const m=L.marker(c,{...M,zIndexOffset:1000,icon:icon('shield',`<span>${id}</span>`)});grp.addLayer(m);return m});
  });
  IDS.forEach(id=>{el(HIT[id]).dataset.id=id;el(RD[id]).dataset.id=id});
+ buildExtras(ROADS,C);
+ stopTijdrit(false);
  S=loadS(n);Q=null;
  $('lvname').textContent=`Niveau ${n} · ${C.name}`;
  try{localStorage.setItem('snelweg-niveau',n)}catch(e){}
@@ -364,14 +431,16 @@ if(document.fonts)document.fonts.ready.then(sizeFig);
 // Na een maatwijziging het beeld van de vraag terugzetten (startbeeld, of ingezoomd op het knooppunt).
 function reframe(){
  const jz=LEVELS[LV].jnZoom;
- if(Q&&Q.type==='jn'&&jz)map.setView(JN[Q.j].c,jz,{animate:false});else map.fitBounds(HOME,{animate:false});
+ if(Q&&Q.view)Q.view(false);
+ else if(Q&&Q.type==='jn'&&jz)map.setView(JN[Q.j].c,jz,{animate:false});else map.fitBounds(HOME,{animate:false});
 }
 new ResizeObserver(()=>{map.invalidateSize();if(HOME&&(!Q||!Q.answered))reframe();if(ALL)limits()}).observe($('map'));
 
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const weightOf=k=>{const w=S.w[k]||{ok:0,bad:0};return Math.max(.4,1+w.bad*1.5-Math.min(w.ok,4)*.15)};
 function pick(keys,avoid){
- const ks=keys.filter(k=>k!==avoid);const tot=ks.reduce((s,k)=>s+weightOf(k),0);
+ let ks=keys.filter(k=>k!==avoid);if(!ks.length)ks=keys;  // maar één keuze: dan toch die
+ const tot=ks.reduce((s,k)=>s+weightOf(k),0);
  let r=Math.random()*tot;for(const k of ks){r-=weightOf(k);if(r<=0)return k}return ks[ks.length-1];
 }
 const sh=id=>`<span class="sh">${id}</span>`;
@@ -381,14 +450,152 @@ const roadCls=(id,c)=>{el(RD[id]).setAttribute('class','rd'+(c?' '+c:''));if(c&&
 function clearMap(){
  IDS.forEach(id=>{el(RD[id]).setAttribute('class','rd');shOn(id,false)});
  JM.forEach(m=>el(m).classList.remove('hl'));
+ tmp.clearLayers();
  fig.classList.remove('tapmode');
  IDS.forEach(id=>HIT[id].bringToFront());
 }
 function home(){if(!map.getBounds().contains(HOME)||map.getZoom()>map.getBoundsZoom(HOME)+.5)map.flyToBounds(HOME,{duration:.6})}
+/* ---------- Extra vraagsoorten: tunnels en bruggen, afritten A10, routes en richting ----------
+   Alles wordt per niveau uit de kaartdata afgeleid: steden hangen aan een weg als die binnen 4 km ligt,
+   knooppunten en steden zijn de punten van een wegennet, en een route is de kortste weg over dat net. */
+let KS=[],XS=[],RT=[],DR=[];
+const M_LAT=110540;
+const mxy=(p,lat0)=>[p[1]*111320*Math.cos(lat0*Math.PI/180),p[0]*M_LAT];
+// Kortste afstand van punt p ([lat,lon]) tot een lijn, plus de afstand langs die lijn tot dat punt.
+function onLine(line,p){
+ const lat0=p[0],[px,py]=mxy(p,lat0);let best={d:1e12,cum:0},cum=0;
+ for(let k=0;k<line.length-1;k++){
+  const [ax,ay]=mxy(line[k],lat0),[bx,by]=mxy(line[k+1],lat0),dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+  const t=L2?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L2)):0;
+  const d=Math.hypot(ax+t*dx-px,ay+t*dy-py);
+  if(d<best.d)best={d,cum:cum+t*Math.sqrt(L2)};
+  cum+=Math.sqrt(L2);
+ }
+ return best;
+}
+const roadDist=(lines,p)=>Math.min(...lines.map(l=>onLine(l,p).d));
+function buildExtras(ROADS,C){
+ DR=[];
+ KS=KUNST.filter(([n,k,r,lo,la])=>ROADS[r]&&roadDist(ROADS[r].lines,[la,lo])<1500).map(([n,k,r,lo,la])=>({n,k,r,c:[la,lo]}));
+ XS=ROADS.A10?A10_AFRITTEN.map(([nr,n,lo,la])=>({nr,n,c:[la,lo]})):[];
+ // Wegennet: per weg en per lijnstuk de knooppunten en steden op volgorde.
+ const cities=C.city.map(([n,lo,la])=>({n,c:[la,lo]}));
+ const pts=[...JN.map(j=>({id:'j:'+j.n,c:j.c,on:j.r,max:1500})),...cities.map(c=>({id:'c:'+c.n,c:c.c,on:IDS,max:4000}))];
+ // Een weg bestaat uit losse lijnstukken (twee rijbanen, onderbrekingen bij knooppunten). Hun uiteinden worden
+ // ook punten in het net, en liggen ze binnen 400 m van een ander stuk van dezelfde weg, dan zijn ze daarmee verbonden.
+ IDS.forEach(r=>ROADS[r].lines.forEach((line,li)=>[0,line.length-1].forEach(k=>pts.push({id:`e:${r}:${li}:${k}`,c:line[k],on:[r],max:400}))));
+ const adj={},onRoad={};
+ IDS.forEach(r=>ROADS[r].lines.forEach((line,li)=>{
+  const here=[];
+  pts.forEach(p=>{if(!p.on.includes(r))return;const o=onLine(line,p.c);if(o.d<p.max)here.push({id:p.id,cum:o.cum})});
+  here.sort((a,b)=>a.cum-b.cum);
+  here.forEach(h=>{if(h.id[0]==='c')(onRoad[r]=onRoad[r]||new Set()).add(h.id.slice(2))});
+  for(let i=0;i<here.length-1;i++){
+   const a=here[i],b=here[i+1],w=b.cum-a.cum;if(a.id===b.id)continue;
+   (adj[a.id]=adj[a.id]||[]).push({to:b.id,w,r});(adj[b.id]=adj[b.id]||[]).push({to:a.id,w,r});
+  }
+  // Richtingvragen: drie steden na elkaar op hetzelfde stuk weg.
+  const cs=here.filter(h=>h.id[0]==='c').map(h=>h.id.slice(2)).filter((c,i,a)=>a.indexOf(c)===i);
+  for(let i=0;i+2<cs.length;i++)DR.push({r,a:cs[i],b:cs[i+1],c:cs[i+2]});
+ }));
+ DR=DR.filter((d,i,a)=>a.findIndex(e=>e.r===d.r&&e.b===d.b)===i);
+ // Routes tussen alle paren steden: kortste pad, met een overstap alleen via een knooppunt of stad.
+ RT=[];
+ cities.forEach((A,ai)=>{
+  if(!adj['c:'+A.n])return;
+  // Toestand = (punt, weg waarop je rijdt). Overstappen kost 6 km extra, zodat een route niet onnodig
+  // van weg wisselt (bijv. waar de A58 en A27 een stuk samen lopen).
+  const S0='c:'+A.n+'|',dist={[S0]:0},prev={},done=new Set(),q=[[S0,0]];
+  while(q.length){
+   q.sort((x,y)=>x[1]-y[1]);const [s,ds]=q.shift();if(done.has(s))continue;done.add(s);
+   const [u,ru]=s.split('|');
+   for(const e of adj[u]||[]){
+    const t=e.to+'|'+e.r,nd=ds+e.w+(ru&&ru!==e.r?6000:0);
+    if(nd<(dist[t]??Infinity)){dist[t]=nd;prev[t]=s;q.push([t,nd])}
+   }
+  }
+  cities.forEach((B,bi)=>{
+   if(bi<=ai)return;
+   const ends=Object.keys(dist).filter(s=>s.startsWith('c:'+B.n+'|'));if(!ends.length)return;
+   const end=ends.reduce((a,b)=>dist[a]<=dist[b]?a:b);
+   const roads=[];let v=end;
+   while(prev[v]){const r=v.split('|')[1];if(roads[0]!==r)roads.unshift(r);v=prev[v]}
+   // Ligt de stad ook aan de volgende (of vorige) weg, dan is dat eerste stukje geen echte overstap
+   // (bijv. Eindhoven, waar de A2 en de A67 samen lopen).
+   while(roads.length>1&&onRoad[roads[1]]&&onRoad[roads[1]].has(A.n))roads.shift();
+   while(roads.length>1&&onRoad[roads[roads.length-2]]&&onRoad[roads[roads.length-2]].has(B.n))roads.pop();
+   const straight=L.latLng(A.c).distanceTo(B.c);
+   if(roads.length&&roads.length<=4&&straight>12000&&dist[end]<straight*2.2+8000)RT.push({a:A.n,b:B.n,ca:A.c,cb:B.c,roads});
+  });
+ });
+ DR.forEach(d=>d.not=cities.map(c=>c.n).filter(n=>!(onRoad[d.r]&&onRoad[d.r].has(n))));
+ DR=DR.filter(d=>d.not.length>=3);
+}
+const pin=(c,cls='jn hl',html='<i></i>')=>tmp.addLayer(L.marker(c,{...M,zIndexOffset:900,icon:icon(cls,html)}));
+const routeTxt=rs=>rs.join(' → ');
+function qKunst(lastKey){
+ const key=pick(KS.map(k=>'k:'+k.n),lastKey),k=KS.find(x=>'k:'+x.n===key);
+ Q={type:'kunst',t:k.r,key,view:a=>map[a?'flyTo':'setView'](k.c,Math.max(11,LEVELS[LV].jnZoom||0),a?{duration:.6}:{animate:false})};
+ pin(k.c);
+ $('q').innerHTML=`Welke snelweg gaat ${k.k==='tunnel'?'door':'over'} de <b>${k.n}</b>?`;
+ renderOpts(shuffle([k.r,...shuffle(IDS.filter(i=>i!==k.r)).slice(0,3)]).map(o=>({v:o,l:o})));
+ Q.after=good=>{roadCls(k.r,'ok');shOn(k.r);
+  feedback(good,good?'Goed zo!':`Nee, de ${k.n} ligt in de ${k.r}.`,`De ${k.n} is een ${k.k} in de ${k.r}. `+(FACTS[k.r]||''))};
+}
+function qAfrit(lastKey){
+ const key=pick(XS.map(x=>'x:'+x.nr),lastKey),x=XS.find(e=>'x:'+e.nr===key);
+ Q={type:'afrit',t:x.n,key,view:a=>map[a?'flyTo':'setView'](x.c,13,a?{duration:.6}:{animate:false})};
+ roadCls('A10','hl');pin(x.c);
+ $('q').innerHTML=`Welke afrit van de ${sh('A10')} is dit?`;
+ // Afleiders uit de buurt: anders is het te makkelijk.
+ const others=XS.filter(e=>e!==x).sort((a,b)=>Math.abs(a.nr-x.nr)-Math.abs(b.nr-x.nr)).slice(0,5);
+ renderOpts(shuffle([x,...shuffle(others).slice(0,3)]).map(e=>({v:e.n,l:e.n.replace('Amsterdam-','')})));
+ Q.after=good=>feedback(good,good?'Goed zo!':`Nee, dit is afrit ${x.nr}: ${x.n.replace('Amsterdam-','')}.`,
+  `Afrit ${x.nr} van de A10 heet ${x.n} en brengt je op stadsroute s${100+x.nr}. De afritten zijn rondom genummerd van 1 (Hemhavens, bij de Coentunnel) tot en met 18 (Tuindorp Oostzaan).`);
+}
+function qRoute(lastKey){
+ const key=pick(RT.map(r=>'r:'+r.a+'>'+r.b),lastKey),r0=RT.find(r=>'r:'+r.a+'>'+r.b===key);
+ const rev=Math.random()<.5,r=rev?{a:r0.b,b:r0.a,ca:r0.cb,cb:r0.ca,roads:r0.roads.slice().reverse()}:r0;
+ const t=routeTxt(r.roads);
+ Q={type:'route',t,key,view:a=>map[a?'flyToBounds':'fitBounds'](L.latLngBounds([r.ca,r.cb]).pad(.25),a?{duration:.6}:{animate:false})};
+ pin(r.ca,'jn hl start',`<i></i><b>${r.a}</b>`);pin(r.cb,'jn hl',`<i></i><b>${r.b}</b>`);
+ $('q').innerHTML=`Je rijdt van <b>${r.a}</b> naar <b>${r.b}</b>. Welke snelwegen neem je?`;
+ const opts=new Set([t]);
+ if(r.roads.length>1)opts.add(routeTxt(r.roads.slice().reverse()));
+ for(let i=0;i<40&&opts.size<4;i++){
+  const v=r.roads.slice(),k=Math.floor(Math.random()*v.length),o=shuffle(IDS.filter(x=>!v.includes(x)))[0];
+  if(Math.random()<.35&&v.length<4)v.splice(k+(Math.random()<.5),0,o);else v[k]=o;
+  opts.add(routeTxt(v));
+ }
+ renderOpts(shuffle([...opts]).map(o=>({v:o,l:o})));
+ Q.after=good=>{r.roads.forEach(x=>{roadCls(x,'ok');shOn(x)});
+  feedback(good,good?'Goed zo!':`Nee, de snelste route over de snelweg is ${t}.`,
+   `Van ${r.a} naar ${r.b} rijd je over de ${r.roads.join(', dan de ')}. Ze zijn nu groen. (Uitgerekend als kortste weg over de snelwegen op deze kaart.)`)};
+}
+function qRichting(lastKey){
+ const key=pick([...new Set(DR.map(d=>'d:'+d.r+':'+d.b))],lastKey),d=DR.find(e=>'d:'+e.r+':'+e.b===key);
+ const [a,c]=Math.random()<.5?[d.a,d.c]:[d.c,d.a];
+ Q={type:'richting',t:d.b,key};
+ roadCls(d.r,'hl');shOn(d.r);
+ $('q').innerHTML=`Je rijdt over de ${sh(d.r)} van <b>${a}</b> naar <b>${c}</b>. Langs welke stad kom je onderweg?`;
+ renderOpts(shuffle([d.b,...shuffle(d.not.filter(n=>n!==a&&n!==c)).slice(0,3)]).map(o=>({v:o,l:o})));
+ Q.after=good=>{roadCls(d.r,'ok');
+  feedback(good,good?'Goed zo!':`Nee, onderweg kom je langs ${d.b}.`,`Op de ${d.r} tussen ${a} en ${c} ligt ${d.b}. `+(FACTS[d.r]||''))};
+}
 function newQ(){
  clearMap();$('fb').className='fb';$('opts').innerHTML='';
- const r=Math.random();
  const lastKey=Q&&Q.key;
+ // Kies een vraagsoort; soorten zonder materiaal in dit niveau vallen af.
+ const kinds=[['tap',3],['name',3],['jn',JN.length?2.2:0],['kunst',KS.length?1:0],['afrit',XS.length?.7:0],
+  ['route',RT.length?1.2:0],['richting',DR.length?.8:0]].filter(k=>k[1]>0);
+ let rr=Math.random()*kinds.reduce((s,k)=>s+k[1],0),kind=kinds[0][0];
+ for(const [k,w] of kinds){rr-=w;if(rr<=0){kind=k;break}}
+ if(kind==='kunst'||kind==='afrit'||kind==='route'||kind==='richting'){
+  ({kunst:qKunst,afrit:qAfrit,route:qRoute,richting:qRichting})[kind](lastKey);
+  if(Q.view)Q.view(true);else home();
+  return;
+ }
+ const r=kind==='tap'?0:kind==='name'?.5:.9;
  if(r<.38){
   const t=pick(IDS,lastKey);Q={type:'tap',t,key:t};
   $('q').innerHTML=`Tik op de kaart de ${sh(t)} aan`;
@@ -417,6 +624,8 @@ function renderOpts(list){
 }
 function record(key,good){
  const w=S.w[key]||(S.w[key]={ok:0,bad:0});good?w.ok++:w.bad++;
+ // Tijdrit telt mee voor wat je goed of fout doet, niet voor het halen van het niveau.
+ if(TR){TR.n++;if(good)TR.ok++;tickT();save();return}
  S.hist.push(good?1:0);if(S.hist.length>20)S.hist.shift();
  if(good){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;
  const acc=S.hist.reduce((a,b)=>a+b,0)/20;
@@ -442,8 +651,63 @@ function hud(){
 }
 function feedback(good,head,text){
  $('fb').className='fb show'+(good?'':' wrong');
- $('fbt').textContent=head;$('fbx').textContent=text;
+ $('fbt').textContent=head;$('fbx').textContent=TR?'':text;
  $('next').focus({preventScroll:true});
+ if(TR){clearTimeout(TR.next);TR.next=setTimeout(()=>{if(TR)newQ()},good?650:1600)}
+}
+/* ---------- Tijdrit: zoveel mogelijk goed in 60 seconden, record per niveau ---------- */
+let TR=null;
+const tijdKey=()=>'snelweg-tijd-n'+LV;
+const tijdRecord=()=>{try{return +localStorage.getItem(tijdKey())||0}catch(e){return 0}};
+function tickT(){
+ if(!TR)return;
+ const s=Math.max(0,Math.ceil((TR.end-Date.now())/1000));
+ $('timer').textContent=`${s} s · ${TR.ok} goed`;
+ if(s<=0)stopTijdrit(true);
+}
+function startTijdrit(){
+ stopTijdrit(false);$('tres').className='done';
+ TR={end:Date.now()+60000,ok:0,n:0};
+ document.body.classList.add('tijdrit');$('tijd').textContent='Stop tijdrit';
+ TR.iv=setInterval(tickT,250);tickT();newQ();
+}
+function stopTijdrit(show){
+ if(!TR)return;
+ clearInterval(TR.iv);clearTimeout(TR.next);
+ const r=TR;TR=null;
+ document.body.classList.remove('tijdrit');$('tijd').textContent='Tijdrit (60 s)';
+ if(!show)return;
+ const best=tijdRecord(),rec=r.ok>best;
+ if(rec)try{localStorage.setItem(tijdKey(),r.ok)}catch(e){}
+ $('tres').innerHTML=`<strong>Tijdrit klaar: ${r.ok} goed</strong>${r.n} vragen in 60 seconden. `+
+  (rec?(best?`Nieuw record! Je vorige record was ${best}.`:'Dat is meteen je record.'):`Je record in dit niveau is ${best}.`)+
+  `<button class="go" id="tagain">Nog een tijdrit</button>`;
+ $('tres').className='done show';
+ $('fb').className='fb';newQ();
+ $('tres').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+/* ---------- Voortgang: alles van dit niveau, wat je het minst goed kent bovenaan ---------- */
+function showProg(){
+ const items=[...IDS.map(r=>({k:r,l:sh(r)})),...JN.map(j=>({k:'j:'+j.n,l:'Knooppunt '+j.n})),
+  ...KS.map(k=>({k:'k:'+k.n,l:(k.k==='tunnel'?'Tunnel: ':'Brug: ')+k.n})),
+  ...XS.map(x=>({k:'x:'+x.nr,l:`A10 afrit ${x.nr}: ${x.n.replace('Amsterdam-','')}`}))];
+ // Routes en richtingen zijn er te veel om allemaal te tonen: alleen wat al gevraagd is.
+ Object.keys(S.w).forEach(k=>{
+  if(k.startsWith('r:')){const [a,b]=k.slice(2).split('>');items.push({k,l:`Route ${a} – ${b}`})}
+  else if(k.startsWith('d:')){const [,r,c]=k.split(':');items.push({k,l:`Over de ${sh(r)} langs ${c}`})}
+ });
+ const sc=it=>{const w=S.w[it.k];return w&&(w.ok+w.bad)?w.ok/(w.ok+w.bad):null};
+ items.sort((a,b)=>{const x=sc(a),y=sc(b);
+  if(x===null||y===null)return (x===null)-(y===null);
+  return x-y||S.w[b.k].bad-S.w[a.k].bad});
+ const known=items.filter(it=>sc(it)>=.8&&S.w[it.k].ok>=2).length,seen=items.filter(it=>sc(it)!==null).length;
+ $('ptitle').textContent=`Voortgang niveau ${LV} · ${LEVELS[LV].short}`;
+ $('psum').textContent=`Je kent ${known} van de ${IDS.length+JN.length+KS.length+XS.length} onderdelen goed (minstens 2 keer gevraagd en 80% goed). ${seen} heb je al eens gehad.`+
+  (tijdRecord()?` Tijdritrecord: ${tijdRecord()} goed.`:'');
+ $('plist').innerHTML=items.map(it=>{const w=S.w[it.k],s=sc(it);
+  return `<li><span class="pl">${it.l}</span><span class="pb"><i style="width:${s===null?0:Math.max(4,Math.round(s*100))}%" class="${s===null?'':s>=.8?'g':s>=.5?'m':'b'}"></i></span>`+
+   `<span class="pc">${s===null?'nog niet gevraagd':`${w.ok} goed · ${w.bad} fout`}</span></li>`}).join('');
+ $('prog').showModal();
 }
 function answerTap(id){
  if(!Q||Q.type!=='tap'||Q.answered)return;
@@ -461,7 +725,9 @@ function answerOpt(btn){
  const v=btn.dataset.v,good=v===Q.t;
  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.v===Q.t)b.classList.add('ok')});
  if(!good)btn.classList.add('bad');
- if(Q.type==='name'){
+ if(Q.after){
+  record(Q.key,good);Q.after(good);
+ }else if(Q.type==='name'){
   roadCls(Q.t,'ok');shOn(Q.t);
   record(Q.t,good);
   feedback(good,good?'Goed zo!':`Nee, dit is de ${Q.t}.`,FACTS[Q.t]||'');
@@ -478,6 +744,11 @@ $('next').addEventListener('click',()=>{if(!WIDE.matches&&scrollY>0)scrollTo({to
 $('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled&&+b.dataset.n!==LV)loadLevel(+b.dataset.n)});
 $('nextlvl').addEventListener('click',()=>{loadLevel(LV+1);window.scrollTo({top:0,behavior:'smooth'})});
 $('study').addEventListener('click',e=>{const on=fig.classList.toggle('study');e.currentTarget.setAttribute('aria-pressed',on)});
+$('tijd').addEventListener('click',()=>TR?stopTijdrit(true):startTijdrit());
+$('tres').addEventListener('click',e=>{if(e.target.id==='tagain'){startTijdrit();scrollTo({top:0,behavior:'smooth'})}});
+$('voortgang').addEventListener('click',showProg);
+$('pclose').addEventListener('click',()=>$('prog').close());
+$('prog').addEventListener('click',e=>{if(e.target===$('prog'))$('prog').close()});
 let armed=false;
 $('reset').addEventListener('click',e=>{
  if(!armed){armed=true;e.currentTarget.textContent='Zeker weten? Tik nog een keer';setTimeout(()=>{armed=false;$('reset').textContent='Dit niveau opnieuw'},3000);return}

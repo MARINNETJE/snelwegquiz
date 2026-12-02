@@ -33,14 +33,16 @@ ROOT = Path(__file__).resolve().parent.parent
 LEVELS = {
     1: {
         "name": "Ring Rotterdam",
-        "bbox": (51.75, 4.0, 52.1, 4.8),  # zuid, west, noord, oost
+        # Zuidgrens tot onder Dinteloord, zodat de A59 (contextweg) zichtbaar is waar de A29 en A4 erop aansluiten.
+        "bbox": (51.6, 4.0, 52.1, 4.8),  # zuid, west, noord, oost
         "tolerance": 25,  # Douglas-Peucker, meters
         "quiz": ["A4", "A13", "A15", "A16", "A20", "A24", "A29"],
-        "context": ["A12", "A38"],
+        "context": ["A12", "A38", "A59"],
         "labels": {
             "A4": (4.375, 51.897), "A13": (4.42, 51.95), "A20": (4.49, 51.945),
             "A16": (4.572, 51.915), "A15": (4.45, 51.868), "A29": (4.505, 51.85),
             "A12": (4.55, 52.03), "A24": (4.28, 51.905), "A38": (4.576, 51.88),
+            "A59": (4.6, 51.67),
         },
         "junctions": [
             ("Kethelplein", "Knooppunt Kethelplein", "A4", "A20"),
@@ -56,7 +58,7 @@ LEVELS = {
     },
     2: {
         "name": "Zuid-Holland",
-        "bbox": (51.68, 3.95, 52.32, 5.1),
+        "bbox": (51.6, 3.95, 52.32, 5.1),
         "tolerance": 50,
         "quiz": ["A4", "A12", "A13", "A15", "A16", "A20", "A24", "A27", "A29", "A44"],
         "context": ["A1", "A2", "A5", "A9", "A17", "A38", "A59"],
@@ -126,18 +128,93 @@ LEVELS = {
     },
     5: {
         "name": "Herhaling Randstad",
-        "bbox": (51.75, 4.0, 52.56, 5.5),
+        "bbox": (51.6, 4.0, 52.56, 5.5),
         "tolerance": 50,
         "quiz": ["A1", "A2", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A12", "A13", "A15",
                  "A16", "A20", "A24", "A27", "A28", "A29", "A44"],
-        "context": ["A22", "A38", "A200", "A208"],
+        "context": ["A22", "A38", "A59", "A200", "A208"],
         "labels": {},  # hieronder samengesteld uit niveau 2, 3 en 4
         "junctions": [],  # hieronder: alle knooppunten van niveau 1 t/m 4
+    },
+    # Niveau 6 t/m 9: schildjes zonder opgegeven plek komen midden op het langste stuk van de weg.
+    6: {
+        "name": "Noord",
+        "bbox": (52.4, 4.7, 53.5, 7.3),
+        "tolerance": 60,
+        "quiz": ["A6", "A7", "A28", "A31", "A32", "A37"],
+        "context": ["A9", "A50"],
+        "labels": {"A31": (5.6, 53.18), "A37": (6.75, 52.76)},
+        "junctions": [
+            ("Joure", "Knooppunt Joure", "A6", "A7"),
+            ("Zurich", "Knooppunt Zurich", "A7", "A31"),
+            ("Lankhorst", "Knooppunt Lankhorst", "A28", "A32"),
+            ("Hoogeveen", "Knooppunt Hoogeveen", "A28", "A37"),
+        ],
+    },
+    7: {
+        "name": "Oost",
+        "bbox": (51.75, 5.3, 52.55, 7.1),
+        "tolerance": 60,
+        "quiz": ["A1", "A12", "A15", "A18", "A30", "A35", "A50"],
+        "context": ["A2", "A27", "A28", "A73", "A325", "A348"],
+        "labels": {"A1": (6.35, 52.26), "A30": (5.6, 52.12)},
+        "junctions": [
+            ("Beekbergen", "Knooppunt Beekbergen", "A1", "A50"),
+            ("Azelo", "Knooppunt Azelo", "A1", "A35"),
+            ("Buren", "Knooppunt Buren", "A1", "A35"),
+            ("Grijsoord", "Knooppunt Grijsoord", "A12", "A50"),
+            ("Waterberg", "Knooppunt Waterberg", "A12", "A50"),
+            ("Oud-Dijk", "Knooppunt Oud-Dijk", "A12", "A18"),
+            ("Maanderbroek", "Knooppunt Maanderbroek", "A12", "A30"),
+            ("Valburg", "Knooppunt Valburg", "A15", "A50"),
+        ],
+    },
+    8: {
+        "name": "Zuid",
+        "bbox": (50.7, 3.3, 51.9, 6.3),
+        "tolerance": 60,
+        "quiz": ["A2", "A4", "A16", "A17", "A27", "A50", "A58", "A59", "A65", "A67", "A73", "A76", "A79"],
+        "context": ["A15", "A29", "A256", "A270", "A77"],
+        "labels": {},
+        "junctions": [
+            ("Markiezaat", "Knooppunt Markiezaat", "A4", "A58"),
+            ("Sabina", "Knooppunt Sabina", "A4", "A59"),
+            ("De Stok", "Knooppunt De Stok", "A17", "A58"),
+            ("Zonzeel", "Knooppunt Zonzeel", "A16", "A59"),
+            ("Princeville", "Knooppunt Princeville", "A16", "A58"),
+            ("Sint Annabosch", "Knooppunt Sint Annabosch", "A27", "A58"),
+            ("Hooipolder", "Knooppunt Hooipolder", "A27", "A59"),
+            ("De Baars", "Knooppunt De Baars", "A58", "A65"),
+            ("Vught", "Knooppunt Vught", "A2", "A65"),
+            ("Empel", "Knooppunt Empel", "A2", "A59"),
+            ("Paalgraven", "Knooppunt Paalgraven", "A50", "A59"),
+            ("Ewijk", "Knooppunt Ewijk", "A50", "A73"),
+            ("Ekkersweijer", "Knooppunt Ekkersweijer", "A2", "A50"),
+            ("Batadorp", "Knooppunt Batadorp", "A2", "A58"),
+            ("Leenderheide", "Knooppunt Leenderheide", "A2", "A67"),
+            ("Zaarderheiken", "Knooppunt Zaarderheiken", "A67", "A73"),
+            ("Het Vonderen", "Knooppunt Het Vonderen", "A2", "A73"),
+            ("Kerensheide", "Knooppunt Kerensheide", "A2", "A76"),
+            ("Kunderberg", "Knooppunt Kunderberg", "A76", "A79"),
+        ],
+    },
+    9: {
+        "name": "Herhaling heel Nederland",
+        "bbox": (50.7, 3.3, 53.6, 7.3),
+        "tolerance": 120,
+        "quiz": [],  # hieronder: alle quizwegen van niveau 1 t/m 8
+        "context": ["A22", "A38", "A200", "A208", "A256", "A270", "A325", "A326", "A348", "A77"],
+        "labels": {},
+        "junctions": [],  # hieronder: alle knooppunten van niveau 1 t/m 8
     },
 }
 LEVELS[5]["labels"] = {**LEVELS[2]["labels"], **LEVELS[4]["labels"], **LEVELS[3]["labels"],
                        "A38": (4.576, 51.88), "A12": (4.57, 52.04)}
 LEVELS[5]["junctions"] = [j for n in (1, 2, 3, 4) for j in LEVELS[n]["junctions"]]
+LEVELS[9]["quiz"] = sorted({r for n in range(1, 9) for r in LEVELS[n]["quiz"]}, key=lambda r: int(r[1:]))
+LEVELS[9]["context"] = [r for r in LEVELS[9]["context"] if r not in LEVELS[9]["quiz"]]
+LEVELS[9]["labels"] = {**LEVELS[5]["labels"], **LEVELS[6]["labels"], **LEVELS[7]["labels"]}
+LEVELS[9]["junctions"] = list({j[0]: j for n in range(1, 9) for j in LEVELS[n]["junctions"]}.values())
 
 QUERY = """[out:json][timeout:300];
 area["ISO3166-1"="NL"]["admin_level"="2"]->.nl;
@@ -219,12 +296,35 @@ def dp(pts, tol):
     return dp(pts[:bi + 1], tol)[:-1] + dp(pts[bi:], tol)
 
 
+# OSM-wegdelen die wel een A-nummer hebben, maar niet bij de Nederlandse weg met dat nummer horen.
+EXCLUDE_WAYS = {
+    4326961: "Belgische A12 (Havenweg) die net over de grens bij Putte doorloopt",
+    1429242156: "Duitse A30 bij de grens (Bad Bentheim), los van de Nederlandse A30 bij Ede",
+}
+
+
+def near_points(lines, c, radius=2500, step=100):
+    """Hoekpunten en tussenpunten (elke ~100 m) van de lijnen binnen `radius` meter van c."""
+    out = []
+    for ln in lines:
+        for i in range(len(ln) - 1):
+            a, b = ln[i], ln[i + 1]
+            n = max(1, int(meters(a, b) // step))
+            for k in range(n + (i == len(ln) - 2)):
+                p = (a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
+                if meters(p, c) < radius:
+                    out.append(p)
+    return out
+
+
 def build(level, cfg, osm):
     print(f"--- Niveau {level}: {cfg['name']}")
     by_ref, jnodes = {}, {}
     S, W, N, E = cfg["bbox"]
     inside = lambda p: S <= p[1] <= N and W <= p[0] <= E
     for el in osm["elements"]:
+        if el["type"] == "way" and el["id"] in EXCLUDE_WAYS:
+            continue
         if el["type"] == "way":
             pts = [(round(g["lon"], 7), round(g["lat"], 7)) for g in el["geometry"]]
             for ref in norm_refs(el["tags"].get("ref", "")):
@@ -259,7 +359,11 @@ def build(level, cfg, osm):
                 sys.exit(f"Quizweg {ref} valt helemaal buiten het gebied van niveau {level}")
             print(f"Let op: {ref} valt buiten het gebied, overgeslagen")
             continue
-        lab = min(allpts, key=lambda p: meters(p, cfg["labels"][ref]))
+        if ref in cfg["labels"]:
+            lab = min(allpts, key=lambda p: meters(p, cfg["labels"][ref]))
+        else:  # geen plek opgegeven: midden van het langste stuk
+            longest = max(lines, key=lambda ln: sum(meters(ln[i], ln[i + 1]) for i in range(len(ln) - 1)))
+            lab = longest[len(longest) // 2]
         feats.append({
             "type": "Feature",
             "properties": {"ref": ref, "quiz": ref in cfg["quiz"], "label": lab},
@@ -275,9 +379,15 @@ def build(level, cfg, osm):
         cx = sum(p[0] for p in nodes) / len(nodes)
         cy = sum(p[1] for p in nodes) / len(nodes)
         # Punt waar de twee wegen elkaar het dichtst naderen, vlak bij de OSM-knooppuntnodes.
-        p1 = [p for ln in roads[r1] for p in ln if meters(p, (cx, cy)) < 2500]
-        p2 = [p for ln in roads[r2] for p in ln if meters(p, (cx, cy)) < 2500]
-        a, b = min(((a, b) for a in p1 for b in p2), key=lambda ab: meters(*ab))
+        # Ook tussenpunten op de lijnstukken, want bij een grove vereenvoudiging liggen hoekpunten ver uit elkaar.
+        p1, p2 = near_points(roads[r1], (cx, cy)), near_points(roads[r2], (cx, cy))
+        if not p1 or not p2:
+            sys.exit(f"Knooppunt {name}: {r1 if not p1 else r2} komt niet binnen 2,5 km")
+        pairs = [(a, b, meters(a, b)) for a in p1 for b in p2]
+        dmin = min(p[2] for p in pairs)
+        # Lopen de wegen een stuk samen (A1/A35 tussen Azelo en Buren), neem dan het punt het dichtst bij het knooppunt.
+        a, b, _ = min((p for p in pairs if p[2] <= dmin + 50),
+                      key=lambda p: meters(((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2), (cx, cy)))
         pt = [round((a[0] + b[0]) / 2, 5), round((a[1] + b[1]) / 2, 5)]
         print(f"{name}: {r1}/{r2} op {pt} (afstand wegen {meters(a, b):.0f} m)")
         # Wegen die vlak voor het knooppunt ophouden (de verbindingsbogen zijn geen

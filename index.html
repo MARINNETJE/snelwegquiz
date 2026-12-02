@@ -163,6 +163,10 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <script src="data/niveau3.js"></script>
 <script src="data/niveau4.js"></script>
 <script src="data/niveau5.js"></script>
+<script src="data/niveau6.js"></script>
+<script src="data/niveau7.js"></script>
+<script src="data/niveau8.js"></script>
+<script src="data/niveau9.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -193,7 +197,22 @@ const FACTS={
  A24:'De A24 (Blankenburgverbinding) is sinds december 2024 open. Hij verbindt de A20 bij Vlaardingen met de A15 bij Rozenburg en gaat door de Maasdeltatunnel onder de Nieuwe Waterweg. Je betaalt er tol, maar er zijn geen tolpoortjes: je kenteken wordt gescand.',
  A27:'De A27 loopt van Breda via Gorinchem, Utrecht en Hilversum naar Almere. Bij Gorinchem gaat hij over de Merwedebrug, een bekende plek voor files.',
  A29:'De A29 gaat via de Heinenoordtunnel en de Haringvlietbrug richting Bergen op Zoom.',
- A44:'De A44 loopt van Wassenaar langs Leiden en door de Bollenstreek naar knooppunt Burgerveen bij Schiphol, waar hij op de A4 aansluit.'
+ A44:'De A44 loopt van Wassenaar langs Leiden en door de Bollenstreek naar knooppunt Burgerveen bij Schiphol, waar hij op de A4 aansluit.',
+ A17:'De A17 is een korte snelweg in West-Brabant: van knooppunt Klaverpolder bij Moerdijk naar knooppunt De Stok bij Roosendaal.',
+ A18:'De A18 loopt van knooppunt Oud-Dijk aan de A12 via Doetinchem de Achterhoek in. Verderop gaat hij als N18 richting Enschede.',
+ A30:'De A30 is een korte snelweg bij Ede en Barneveld. Hij verbindt de A12 bij knooppunt Maanderbroek met de A1.',
+ A31:'De A31 begint bij knooppunt Zurich aan de A7, vlak bij de Afsluitdijk, en loopt via Harlingen naar Leeuwarden.',
+ A32:'De A32 loopt van knooppunt Lankhorst bij Meppel via Heerenveen naar Leeuwarden.',
+ A35:'De A35 loopt van Almelo naar Enschede. Tussen knooppunt Azelo en knooppunt Buren delen de A1 en de A35 dezelfde weg.',
+ A37:'De A37 begint bij knooppunt Hoogeveen aan de A28 en loopt langs Emmen naar de Duitse grens.',
+ A50:'De A50 loopt van knooppunt Hattemerbroek bij Zwolle via Apeldoorn, Arnhem en Nijmegen naar Eindhoven: van het oosten helemaal naar het zuiden.',
+ A58:'De A58 loopt van Vlissingen via Goes, Bergen op Zoom, Roosendaal, Breda en Tilburg naar Eindhoven.',
+ A59:'De A59 loopt van het Hellegatsplein bij de Haringvlietbrug via Moerdijk, Waalwijk en \'s-Hertogenbosch naar Oss. Bij knooppunt Sabina komen de A4, A29 en A59 samen.',
+ A65:'De A65 verbindt Tilburg (knooppunt De Baars) met \'s-Hertogenbosch (knooppunt Vught).',
+ A67:'De A67 loopt van de Belgische grens via Eindhoven naar Venlo en de Duitse grens. Rond Eindhoven rijden de A2 en de A67 een stuk over dezelfde weg.',
+ A73:'De A73 loopt van knooppunt Ewijk bij Nijmegen langs de Maas via Venlo naar Roermond, waar hij bij knooppunt Het Vonderen op de A2 aansluit.',
+ A76:'De A76 loopt dwars door Zuid-Limburg: van de Belgische grens bij Stein via Heerlen naar de Duitse grens bij Aken.',
+ A79:'De A79 verbindt Maastricht (knooppunt Kruisdonk) met Heerlen (knooppunt Kunderberg).'
 };
 /* Extra A-schildjes voor wegen die uit losse stukken bestaan (lengte, breedte; wordt naar het dichtstbijzijnde
    punt van de weg getrokken). Het gewone schildje komt uit de data; dit geldt in elk niveau waar het stuk op de kaart staat. */
@@ -215,7 +234,19 @@ const LEVELS={
   city:[['Utrecht',5.12,52.09],['Amersfoort',5.39,52.155],['Hilversum',5.17,52.225],['Nieuwegein',5.09,52.03],['Houten',5.17,52.03],['Zeist',5.23,52.09],['Breukelen',5.0,52.17],['Huizen',5.24,52.3],['Baarn',5.29,52.21]]},
  5:{name:'Herhaling Randstad',short:'Herhaling',home:[[51.8,4.1],[52.5,5.45]],minZoom:8,jnZoom:10.5,
   pos:{Kethelplein:'down',Beneluxplein:'left',Zestienhoven:'left',Vlaardingen:'up',Rozenburg:'down',Terbregseplein:'up',Ridderkerk:'down',Vaanplein:'up','Prins Clausplein':'upleft',Ypenburg:'left'},
-  city:[['Rotterdam',4.47,51.92],['Den Haag',4.27,52.075],['Leiden',4.49,52.16],['Amsterdam',4.9,52.372],['Haarlem',4.635,52.38],['Utrecht',5.12,52.09],['Amersfoort',5.39,52.155],['Dordrecht',4.69,51.8],['Gouda',4.75,52.0],['Hilversum',5.17,52.225],['Delft',4.33,52.01]]}
+  city:[['Rotterdam',4.47,51.92],['Den Haag',4.27,52.075],['Leiden',4.49,52.16],['Amsterdam',4.9,52.372],['Haarlem',4.635,52.38],['Utrecht',5.12,52.09],['Amersfoort',5.39,52.155],['Dordrecht',4.69,51.8],['Gouda',4.75,52.0],['Hilversum',5.17,52.225],['Delft',4.33,52.01]]},
+ 6:{name:'Noord',short:'Noord',home:[[52.6,5.25],[53.3,7.0]],minZoom:7.5,
+  pos:{Joure:'left',Lankhorst:'left',Hoogeveen:'down'},
+  city:[['Leeuwarden',5.79,53.2],['Groningen',6.57,53.22],['Assen',6.56,52.99],['Drachten',6.1,53.11],['Heerenveen',5.92,52.96],['Sneek',5.66,53.03],['Harlingen',5.42,53.17],['Emmen',6.9,52.78],['Meppel',6.19,52.7],['Zwolle',6.09,52.51],['Emmeloord',5.75,52.71],['Lelystad',5.47,52.52]]},
+ 7:{name:'Oost',short:'Oost',home:[[51.8,5.5],[52.42,7.05]],minZoom:7.5,jnZoom:10,
+  pos:{},
+  city:[['Arnhem',5.91,51.98],['Nijmegen',5.86,51.84],['Apeldoorn',5.97,52.21],['Deventer',6.16,52.25],['Enschede',6.89,52.22],['Hengelo',6.79,52.27],['Almelo',6.66,52.36],['Zutphen',6.2,52.14],['Doetinchem',6.29,51.97],['Ede',5.67,52.04],['Amersfoort',5.39,52.155],['Tiel',5.43,51.89]]},
+ 8:{name:'Zuid',short:'Zuid',home:[[50.8,4.2],[51.8,6.2]],minZoom:7.5,jnZoom:10,
+  pos:{},
+  city:[['Breda',4.78,51.59],['Tilburg',5.09,51.56],['Eindhoven',5.48,51.44],["'s-Hertogenbosch",5.3,51.69],['Bergen op Zoom',4.29,51.495],['Roosendaal',4.46,51.53],['Venlo',6.17,51.37],['Roermond',5.99,51.19],['Maastricht',5.69,50.85],['Heerlen',5.98,50.89],['Sittard',5.87,51.0],['Oss',5.52,51.76],['Nijmegen',5.86,51.84],['Helmond',5.66,51.48]]},
+ 9:{name:'Herhaling heel Nederland',short:'Heel NL',home:[[50.75,3.4],[53.45,7.2]],minZoom:6.5,jnZoom:10.5,
+  pos:{},
+  city:[['Amsterdam',4.9,52.372],['Rotterdam',4.47,51.92],['Den Haag',4.27,52.075],['Utrecht',5.12,52.09],['Groningen',6.57,53.22],['Leeuwarden',5.79,53.2],['Zwolle',6.09,52.51],['Arnhem',5.91,51.98],['Enschede',6.89,52.22],['Eindhoven',5.48,51.44],['Breda',4.78,51.59],['Maastricht',5.69,50.85],['Middelburg',3.61,51.5]]}
 };
 const MAXLV=Math.max(...Object.keys(LEVELS).filter(n=>window.NIVEAUS[n]).map(Number));
 
@@ -403,7 +434,7 @@ function hud(){
  if(S.done){
   const nx=LV+1,has=LV<MAXLV;
   $('dt').textContent=`Niveau ${LV} gehaald!`;
-  $('dx').textContent=`Je kent ${({1:'de Ring Rotterdam',5:'de hele Randstad'})[LV]||LEVELS[LV].name}: minstens 80% goed van je laatste 20 antwoorden. `+
+  $('dx').textContent=`Je kent ${({1:'de Ring Rotterdam',5:'de hele Randstad',6:'het noorden',7:'het oosten',8:'het zuiden',9:'alle snelwegen van Nederland'})[LV]||LEVELS[LV].name}: minstens 80% goed van je laatste 20 antwoorden. `+
    (has?`Niveau ${nx} (${LEVELS[nx].name}) is vrijgespeeld.`:`Niveau ${nx} komt nog.`);
   $('nextlvl').hidden=!has;
   if(has)$('nextlvl').textContent=`Naar niveau ${nx}: ${LEVELS[nx].name}`;

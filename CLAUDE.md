@@ -5,7 +5,7 @@ Het begint rond Rotterdam en breidt stap voor stap uit naar de rest van Nederlan
 Taal van het spel: Nederlands. Het moet goed werken op een telefoon.
 
 ## Huidige stand
-- `index.html`: speelbaar, één losse pagina zonder build-stap. Niveau 1 t/m 5 (zie Niveauplan).
+- `index.html`: speelbaar, één losse pagina zonder build-stap. Niveau 1 t/m 9 (zie Niveauplan).
 - Kaart: Leaflet 1.9.4 (unpkg) met Esri Light/Dark Gray Base als ondergrond (geen labels, geen API-sleutel).
   CARTO `*_nolabels` vraagt inmiddels een API-sleutel, dus niet gebruiken.
 - Wegvormen en knooppunten komen uit OpenStreetMap via `tools/osm_naar_geojson.py` (Overpass, rijbanen
@@ -20,6 +20,11 @@ Taal van het spel: Nederlands. Het moet goed werken op een telefoon.
 - Quizwegen staan altijd helemaal op de kaart, ook ver buiten het gebied van het niveau (besloten met Marin: niet
   halverwege afsnijden). Alleen contextwegen worden bijgesneden tot de `bbox` van het niveau. Een stuk met twee
   nummers in OSM (`ref=A7;A8`) hoort bij beide wegen.
+- `EXCLUDE_WAYS` in het script: OSM-wegdelen met een A-nummer die niet bij de Nederlandse weg horen (Belgische A12
+  bij Putte, Duitse A30 bij Bad Bentheim). Staat er in OSM een buitenlands stuk in, voeg het daar toe.
+- Geen schildplek in `labels` opgegeven: het schildje komt midden op het langste stuk van de weg (niveau 6 t/m 9).
+- Knooppunt zoeken: punt waar de twee wegen elkaar het dichtst naderen binnen 2,5 km van de OSM-knooppuntnode, ook op
+  tussenpunten (grove vereenvoudiging). Lopen twee wegen samen (A1/A35 Azelo–Buren), dan het punt het dichtst bij de node.
 - In `index.html`: `FACTS` (weetje per weg, geldt in elk niveau) en `LEVELS` (naam, `short` voor de niveauknop, startbeeld,
   `minZoom`, plaatsnamen en `pos` = plek van knooppuntlabels: left/up/upleft/down, standaard rechts).
   `EXTRA_SHIELDS`: extra A-schildje voor een weg uit losse stukken (nu de A4 bij Bergen op Zoom, die na een gat
@@ -69,10 +74,18 @@ herhalingsniveau met alles samen op één kaart. Een nieuw niveau speel je vrij 
 4. Utrecht en het Gooi (klaar): A1, A2, A6, A12, A27, A28. Knooppunten Oudenrijn (A2/A12), Lunetten (A12/A27),
    Rijnsweerd (A27/A28), Everdingen (A2/A27), Eemnes (A1/A27), Hoevelaken (A1/A28), Almere (A6/A27).
 5. Herhaling Randstad (klaar): alle wegen en alle 32 knooppunten van niveau 1 t/m 4 op één kaart, van Rotterdam tot Amersfoort.
-6. Noord: o.a. A7, A28, A31, A32.
-7. Oost: o.a. A1, A12, A18, A35, A50.
-8. Zuid: o.a. A2 (Limburg), A58, A59, A67, A73, A76.
-9. Herhaling heel Nederland.
+   De A59 is in niveau 1, 2 en 5 contextweg (grijze stippellijn), zodat je ziet waar A4 en A29 erop aansluiten (Sabina).
+6. Noord (klaar, 2 dec 2026): A6, A7, A28, A31, A32, A37. Knooppunten Joure (A6/A7), Zurich (A7/A31), Lankhorst (A28/A32),
+   Hoogeveen (A28/A37). Julianaplein (A7/A28) zit er niet in: rond Groningen is de A7 in OSM geen `motorway`.
+7. Oost (klaar): A1, A12, A15, A18, A30, A35, A50. Knooppunten Beekbergen (A1/A50), Azelo en Buren (A1/A35),
+   Grijsoord en Waterberg (A12/A50), Oud-Dijk (A12/A18), Maanderbroek (A12/A30), Valburg (A15/A50).
+8. Zuid (klaar): A2, A4, A16, A17, A27, A50, A58, A59, A65, A67, A73, A76, A79. 19 knooppunten: Markiezaat, Sabina,
+   De Stok, Zonzeel, Princeville, Sint Annabosch, Hooipolder, De Baars, Vught, Empel, Paalgraven, Ewijk, Ekkersweijer,
+   Batadorp, Leenderheide, Zaarderheiken, Het Vonderen, Kerensheide, Kunderberg.
+9. Herhaling heel Nederland (klaar): alle quizwegen en alle 63 knooppunten van niveau 1 t/m 8.
+   Uitgezoomd staan de schildjes rond Amsterdam en Rotterdam dicht op elkaar; inzoomen helpt.
+Weetjes van de nieuwe wegen (niveau 6–8) zijn uit eigen kennis en de OSM-ligging geschreven, nog niet nagekeken bij
+Rijkswaterstaat.
 
 ## Ideeën voor later
 - Routevragen: "Welke wegen neem je van Rotterdam naar Breda?"

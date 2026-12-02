@@ -37,6 +37,9 @@ Taal van het spel: Nederlands. Het moet goed werken op een telefoon.
   komt op smalle schermen de uitleg op de plek van de knoppen. De Leerkaart-knop staat rechtsboven op de kaart.
   Test na wijzigingen op 360×640, 390×844, 768×1024, 812×375 (telefoon dwars) en 1440×860.
 - Lokaal testen: `.claude/launch.json` start `python -m http.server 8765`.
+- Online (sinds 2 december 2026): GitHub-repo `MARINNETJE/snelwegquiz` (publiek), via GitHub Pages op
+  https://marinnetje.github.io/snelwegquiz/ (branch `main`, map `/`). Bijwerken = commit + `git push`; na ± een minuut live.
+  Commits met het GitHub no-reply-adres (staat in de lokale git-config van deze repo). `gh` is ingelogd.
 - Spelvormen: aanwijzen (tik de weg aan), benoemen (kies het nummer van de rode weg), knooppunten (welke twee wegen komen hier samen).
 - Wegen die vaak fout gaan, komen vaker terug. Niveau gehaald bij 80% goed van de laatste 20 antwoorden.
 - Voortgang in localStorage: `snelweg-nN` per niveau, `snelweg-vrij` = hoogste vrijgespeelde niveau (blijft

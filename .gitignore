@@ -1,0 +1,9 @@
+# Lokale Claude-instellingen
+.claude/settings.local.json
+
+# Python
+__pycache__/
+
+# Opgeslagen Overpass-downloads (groot, opnieuw te downloaden)
+/*.json
+tools/*.json

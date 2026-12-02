@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snelwegquiz Rotterdam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* VOICE: speels maar helder, zoals een routebord langs de snelweg
+   IDEA: een ANWB-bewegwijzeringsbord met een echte kaart eronder
+   PICTURE: kaart van de Rotterdamse ring uit OpenStreetMap, tikbaar
+   COLOUR and TYPE: bordblauw, rood A-schild, Overpass
+   LAYOUT: bord (vraag) boven, kaart groot, antwoorden eronder */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f1,#0d1620);--ink:light-dark(#12202f,#e9eef4);
+--sign:#0b4f9c;--signInk:#fff;--shield:#d81e1e;
+--land:light-dark(#e6ecdc,#16241c);
+--road:light-dark(#3d4552,#d5dae2);--ctx:light-dark(#a9b0ba,#55606e);--casing:light-dark(#ffffff,#0d1620);
+--ok:#1d8a4b;--bad:#d81e1e;--muted:light-dark(#5b6876,#9fb0c2);--card:light-dark(#ffffff,#15212e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:920px;margin:0 auto;padding:12px max(3vw,10px) 28px;display:flex;flex-direction:column}
+/* Smal scherm: alles onder elkaar, kaart tussen vraag en antwoorden. Breed scherm: kolom links, kaart rechts. */
+.side{display:contents}
+.sign,.levels,.q{order:-1}
+.opts,.fb,.done,.tools,.note{order:1}
+.sign{background:var(--sign);color:var(--signInk);border-radius:10px;padding:12px 16px;border:3px solid #fff;box-shadow:0 0 0 2px var(--sign),0 6px 18px rgba(0,0,0,.18);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.sign>div:first-child{flex:1 1 0}
+.sign h1{margin:0;font-size:clamp(20px,4.5vw,30px);line-height:1.05;font-weight:800}
+.sign small{display:block;font-size:13px;opacity:.85;font-weight:600}
+.stats{display:flex;gap:14px;font-weight:800;font-size:15px}
+.stats span{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.stats b{font-size:22px}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-top:6px;flex-basis:100%;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:#ffd23f;border-radius:4px;transition:width .4s}
+.bar em{position:absolute;left:80%;top:-2px;bottom:-2px;width:2px;background:#fff}
+.q{margin:14px 0 8px;font-size:clamp(19px,4vw,24px);font-weight:800;line-height:1.2;min-height:1.2em;text-wrap:balance}
+.q .sh{display:inline-block;background:var(--shield);color:#fff;border-radius:6px;padding:1px 9px 0;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--shield);margin:0 2px}
+.fig{position:relative;width:100%;height:clamp(300px,62vh,580px);flex:none;background:var(--land);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#map{position:absolute;inset:0;background:var(--land);font:inherit}
+.note{font-size:13px;color:var(--muted);margin:10px 2px 0}
+.maptool{position:absolute;top:10px;right:10px;z-index:1000;min-height:38px;padding:0 12px;font-size:14px;background:var(--card);color:var(--ink);border-color:light-dark(#cfd6de,#2a3a4c);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.maptool[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+button{font:inherit;font-weight:800;cursor:pointer;min-height:48px;border-radius:10px;border:2px solid transparent}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.opt{background:var(--card);color:var(--ink);border-color:light-dark(#cfd6de,#2a3a4c);font-size:18px}
+.opt:hover{border-color:var(--sign)}
+.opt.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;background:var(--card);border-radius:12px;padding:14px 16px;border-left:6px solid var(--ok);display:none}
+.fb.show{display:block}.fb.wrong{border-left-color:var(--bad)}
+.fb strong{font-size:18px}.fb p{margin:4px 0 10px}
+.go{background:var(--sign);color:#fff;padding:0 22px;width:100%}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.tool{background:transparent;color:var(--ink);border-color:light-dark(#cfd6de,#2a3a4c);padding:0 16px;font-size:15px}
+.tool[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.done{display:none;margin-top:14px;background:#ffd23f;color:#12202f;border-radius:12px;padding:14px 16px;font-weight:600}
+.done.show{display:block}.done strong{font-size:19px;display:block}
+.done .go{margin-top:10px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:12px}
+.lv{min-height:48px;padding:4px 6px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);color:var(--ink);border-color:light-dark(#cfd6de,#2a3a4c)}
+.lv[aria-current=true]{background:var(--sign);color:#fff;border-color:var(--sign)}
+.lv:disabled{opacity:.55;cursor:not-allowed}
+.lv small{font-size:11.5px;font-weight:600;opacity:.8}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-weight:600;color:var(--muted)}
+/* kaart: CSS gaat boven de stijl-attributen die Leaflet zet */
+.leaflet-container{font:inherit}
+.leaflet-overlay-pane path.cas{stroke:var(--casing);stroke-width:10;stroke-opacity:.9}
+.leaflet-overlay-pane path.rd{stroke:var(--road);stroke-width:5;transition:stroke .2s,stroke-width .2s,opacity .2s}
+.leaflet-overlay-pane path.ctx{stroke:var(--ctx);stroke-width:3;stroke-dasharray:1 7}
+.leaflet-overlay-pane path.hit{stroke:transparent;stroke-width:34}
+.leaflet-overlay-pane path.rd.hl{stroke:var(--shield);stroke-width:8}
+.leaflet-overlay-pane path.rd.ok{stroke:var(--ok);stroke-width:8}
+.leaflet-overlay-pane path.rd.bad{stroke:#f08a00;stroke-width:8}
+.leaflet-overlay-pane path.rd.dim{opacity:.3}
+.fig:not(.tapmode) .leaflet-overlay-pane path.hit{cursor:grab}
+.city,.jn,.shield{pointer-events:none!important}
+.city span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 14px Overpass,sans-serif;color:var(--muted);text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.jn i{position:absolute;width:14px;height:14px;left:-7px;top:-7px;border-radius:50%;background:var(--casing);border:3px solid var(--road)}
+.jn.hl i{width:22px;height:22px;left:-11px;top:-11px;background:#ffd23f;border:4px solid var(--shield)}
+.jn b{position:absolute;left:14px;top:-11px;white-space:nowrap;font:800 15px Overpass,sans-serif;color:var(--ink);text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land);display:none}
+.jn.left b{left:auto;right:14px}
+.jn.down b{left:0;top:12px;transform:translateX(-50%)}
+.jn.up b{left:0;top:-36px;transform:translateX(-50%)}
+.jn.upleft b{left:auto;right:4px;top:-34px}
+.jn.hl b,.study .jn b{display:block}
+.study.far .jn:not(.hl) b{display:none}
+.shield span{position:absolute;transform:translate(-50%,-50%);display:none;background:var(--shield);color:#fff;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--shield);border-radius:5px;padding:1px 7px 0;font:800 15px Overpass,sans-serif;white-space:nowrap}
+.shield.on span,.study .shield span{display:block}
+@media(max-width:600px){
+ .levels{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px}
+ .levels::-webkit-scrollbar{display:none}
+ .lv{flex:0 0 auto;min-width:92px;min-height:42px}
+ .q{margin:10px 0 6px;min-height:2.4em}
+ .jn b{font-size:12.5px;top:-9px}.jn.up b{top:-30px}.jn.upleft b{top:-28px}
+ .shield span{font-size:13px;padding:0 5px}
+ .city span{font-size:12.5px}
+}
+@media(min-width:640px) and (min-aspect-ratio:5/4){
+ .wrap{flex-direction:row;max-width:none;height:100vh;height:100dvh;padding:12px;gap:16px}
+ .side{display:block;flex:0 0 clamp(300px,32vw,400px);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 12px 2px}
+ .fig{flex:1 1 auto;height:auto!important}
+ .sign h1{font-size:clamp(20px,2.2vw,26px)}
+ .q{font-size:clamp(18px,1.9vw,22px)}
+}
+/* Laag breed scherm (telefoon dwars): linkerkolom compact, zodat vraag en antwoorden in beeld blijven. */
+@media(min-width:640px) and (min-aspect-ratio:5/4) and (max-height:540px){
+ .sign{padding:6px 12px;gap:4px 12px}
+ .sign small#lvname{display:none}
+ .sign h1{font-size:19px}
+ .stats{font-size:12px;gap:10px}.stats b{font-size:17px}
+ .bar{margin-top:2px}
+ .levels{display:flex;overflow-x:auto;scrollbar-width:none;margin:8px -4px 0;padding:2px 4px}
+ .levels::-webkit-scrollbar{display:none}
+ .lv{flex:0 0 auto;min-width:88px;min-height:40px}
+ .q{margin:8px 0 4px;font-size:17px}
+ .opts{gap:8px;margin-top:8px}
+ .opt{min-height:42px;font-size:16px}
+}
+@media not all and (min-width:640px) and (min-aspect-ratio:5/4){
+ /* Na het antwoord komt de uitleg op de plek van de knoppen (de uitleg noemt het goede antwoord). */
+ .side:has(.fb.show) .opts{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="side">
+  <header class="sign">
+    <div><small id="lvname">Niveau 1 · Ring Rotterdam</small><h1>Snelwegquiz</h1></div>
+    <div class="stats">
+      <span><b id="sc">0</b>goed</span>
+      <span><b id="st">0</b>reeks</span>
+      <span><b id="bs">0</b>record</span>
+    </div>
+    <div class="bar" title="Score van je laatste 20 antwoorden. Haal 80% om dit niveau af te ronden."><i id="pb" style="width:0"></i><em></em></div>
+  </header>
+  <nav class="levels" id="levels" aria-label="Niveaus"></nav>
+
+  <div class="q" id="q" aria-live="polite">Even laden…</div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb"><strong id="fbt"></strong><p id="fbx"></p><button class="go" id="next">Volgende vraag</button></div>
+  <div class="done" id="done"><strong id="dt"></strong><span id="dx"></span><button class="go" id="nextlvl" hidden></button></div>
+
+  <div class="tools">
+    <button class="tool" id="reset">Dit niveau opnieuw</button>
+  </div>
+  <p class="note">De wegen komen uit OpenStreetMap. Je kunt in- en uitzoomen en de kaart verschuiven. Stippellijntjes zijn snelwegen die niet in dit niveau zitten. Met de knop Leerkaart zie je alle nummers, en de knooppuntnamen als je inzoomt.</p>
+ </div>
+ <div class="fig" id="fig"><div id="map" role="application" aria-label="Kaart van de snelwegen"></div>
+  <button class="maptool" id="study" aria-pressed="false" title="Toon alle nummers en knooppuntnamen">Leerkaart</button></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data/niveau1.js"></script>
+<script src="data/niveau2.js"></script>
+<script src="data/niveau3.js"></script>
+<script src="data/niveau4.js"></script>
+<script src="data/niveau5.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fig=$('fig');
+if(!window.L||!window.NIVEAUS){
+ fig.innerHTML='<div class="err">De kaart kon niet laden. Controleer je internetverbinding en of de map <code>data</code> naast deze pagina staat.</div>';
+ $('q').textContent='Kaart niet beschikbaar';
+ throw new Error('kaart niet geladen');
+}
+
+/* Weetjes per weg (gelden in elk niveau). De vormen komen uit data/niveauN.js (OpenStreetMap). */
+const FACTS={
+ A1:'De A1 loopt van Amsterdam via Amersfoort, Apeldoorn en Deventer naar de Duitse grens bij De Lutte. Bij knooppunt Hoevelaken komt de A28 erbij.',
+ A2:'De A2 loopt van Amsterdam via Utrecht, \'s-Hertogenbosch, Eindhoven en Maastricht naar de Belgische grens: van boven tot onder door het land.',
+ A5:'De A5 verbindt de A4 bij Schiphol (knooppunt De Hoek) met de A9 bij Raasdorp. Daarna loopt hij als Westrandweg door het havengebied naar de A10 bij de Coentunnel.',
+ A6:'De A6 begint bij knooppunt Muiderberg, gaat over de Hollandse Brug naar Almere en loopt via Lelystad, Emmeloord en Lemmer naar Joure in Friesland.',
+ A7:'De A7 begint bij knooppunt Zaandam en loopt via Purmerend en Hoorn over de Afsluitdijk door Friesland en Groningen naar de Duitse grens bij Bad Nieuweschans.',
+ A8:'De A8 is maar zo\'n 10 km lang: van het Coenplein naar Zaandam. Er zit een beweegbare brug in, de Coenbrug.',
+ A9:'De A9 loopt van Alkmaar door de Wijkertunnel onder het Noordzeekanaal, met een boog om Amsterdam heen langs Schiphol, naar de A1 bij Diemen. Knooppunt Holendrecht is het drukste stuk.',
+ A10:'De A10 is de ring om Amsterdam, ruim 32 km lang. De afritten heten s101 tot en met s118, naar de stadsroute waar je op uitkomt. De ring is rond sinds 1990, toen de Zeeburgertunnel openging.',
+ A28:'De A28 loopt van knooppunt Rijnsweerd bij Utrecht via Amersfoort, Zwolle en Assen naar Groningen: 187 km lang.',
+ A4:'De A4 loopt van Amsterdam via Leiden en Den Haag naar Rotterdam en gaat daar via de Beneluxtunnel onder de Nieuwe Maas door.',
+ A12:'De A12 is de oudste snelweg van Nederland: het eerste stuk, tussen Voorburg en Zoetermeer, ging in 1937 open. Hij loopt van Den Haag via Gouda en Utrecht naar Arnhem en de Duitse grens.',
+ A13:'De A13 verbindt Den Haag met Rotterdam en loopt langs Delft en Rotterdam The Hague Airport. Bij knooppunt Zestienhoven, vlak bij het vliegveld, sluit de nieuwe A16 aan.',
+ A15:'De A15 begint op de Maasvlakte, loopt dwars door de haven en gaat via Gorinchem richting Nijmegen.',
+ A16:'De A16 begint bij knooppunt Zestienhoven aan de A13, gaat door de nieuwe Rottemerentunnel naar het Terbregseplein en loopt dan over de Van Brienenoordbrug via Dordrecht naar Breda.',
+ A20:'De A20 loopt van Maassluis via Rotterdam-Noord naar Gouda, waar hij bij knooppunt Gouwe op de A12 aansluit.',
+ A24:'De A24 (Blankenburgverbinding) is sinds december 2024 open. Hij verbindt de A20 bij Vlaardingen met de A15 bij Rozenburg en gaat door de Maasdeltatunnel onder de Nieuwe Waterweg. Je betaalt er tol, maar er zijn geen tolpoortjes: je kenteken wordt gescand.',
+ A27:'De A27 loopt van Breda via Gorinchem, Utrecht en Hilversum naar Almere. Bij Gorinchem gaat hij over de Merwedebrug, een bekende plek voor files.',
+ A29:'De A29 gaat via de Heinenoordtunnel en de Haringvlietbrug richting Bergen op Zoom.',
+ A44:'De A44 loopt van Wassenaar langs Leiden en door de Bollenstreek naar knooppunt Burgerveen bij Schiphol, waar hij op de A4 aansluit.'
+};
+/* Per niveau: startbeeld, kleinste zoom (wordt verder verlaagd tot de hele quizwegen passen), plaatsnamen en waar knooppuntlabels staan (standaard rechts van de stip). */
+const LEVELS={
+ 1:{name:'Ring Rotterdam',short:'Rotterdam',home:[[51.845,4.235],[51.985,4.62]],minZoom:9,
+  pos:{Kethelplein:'down',Beneluxplein:'left',Zestienhoven:'left',Vlaardingen:'up',Rozenburg:'down',Terbregseplein:'up',Ridderkerk:'down',Vaanplein:'up'},
+  city:[['Rotterdam',4.47,51.918],['Schiedam',4.425,51.9],['Maassluis',4.235,51.928],['Delft',4.36,52.008],['Capelle',4.59,51.935],['Spijkenisse',4.33,51.845],['Barendrecht',4.535,51.845],['Dordrecht',4.67,51.81],['Gouda',4.71,52.015],['Zoetermeer',4.49,52.055]]},
+ 2:{name:'Zuid-Holland',short:'Zuid-Holland',home:[[51.74,4.1],[52.25,5.03]],minZoom:8,
+  pos:{'Prins Clausplein':'upleft',Ypenburg:'left',Gouwe:'down',Gorinchem:'down'},
+  city:[['Den Haag',4.25,52.075],['Leiden',4.49,52.165],['Delft',4.33,52.01],['Zoetermeer',4.5,52.065],['Gouda',4.75,52.0],['Alphen a/d Rijn',4.66,52.125],['Rotterdam',4.47,51.92],['Dordrecht',4.69,51.8],['Utrecht',5.1,52.09],['Spijkenisse',4.33,51.845],['Hellevoetsluis',4.14,51.825],['Schiphol',4.76,52.31]]},
+ // jnZoom: bij een knooppuntvraag zoomt de kaart in op het knooppunt, en in de leerkaart zie je knooppuntnamen pas vanaf dat zoomniveau.
+ 3:{name:'Amsterdam en omgeving',short:'Amsterdam',home:[[52.25,4.64],[52.5,5.13]],minZoom:9,jnZoom:11,
+  pos:{},
+  city:[['Amsterdam',4.9,52.372],['Haarlem',4.635,52.38],['Amstelveen',4.86,52.3],['Schiphol',4.76,52.31],['Hoofddorp',4.69,52.3],['Purmerend',4.95,52.5],['Weesp',5.04,52.31],['Almere',5.22,52.37],['Zaanstad',4.79,52.47]]},
+ 4:{name:'Utrecht en het Gooi',short:'Utrecht',home:[[51.95,4.95],[52.4,5.5]],minZoom:9,jnZoom:10.5,
+  pos:{},
+  city:[['Utrecht',5.12,52.09],['Amersfoort',5.39,52.155],['Hilversum',5.17,52.225],['Nieuwegein',5.09,52.03],['Houten',5.17,52.03],['Zeist',5.23,52.09],['Breukelen',5.0,52.17],['Huizen',5.24,52.3],['Baarn',5.29,52.21]]},
+ 5:{name:'Herhaling Randstad',short:'Herhaling',home:[[51.8,4.1],[52.5,5.45]],minZoom:8,jnZoom:10.5,
+  pos:{Kethelplein:'down',Beneluxplein:'left',Zestienhoven:'left',Vlaardingen:'up',Rozenburg:'down',Terbregseplein:'up',Ridderkerk:'down',Vaanplein:'up','Prins Clausplein':'upleft',Ypenburg:'left'},
+  city:[['Rotterdam',4.47,51.92],['Den Haag',4.27,52.075],['Leiden',4.49,52.16],['Amsterdam',4.9,52.372],['Haarlem',4.635,52.38],['Utrecht',5.12,52.09],['Amersfoort',5.39,52.155],['Dordrecht',4.69,51.8],['Gouda',4.75,52.0],['Hilversum',5.17,52.225],['Delft',4.33,52.01]]}
+};
+const MAXLV=Math.max(...Object.keys(LEVELS).filter(n=>window.NIVEAUS[n]).map(Number));
+
+const ll=([lo,la])=>[la,lo];
+const map=L.map('map',{zoomSnap:.25,zoomDelta:.5,scrollWheelZoom:false,minZoom:6,maxZoom:15,renderer:L.svg({padding:.6})});
+map.attributionControl.setPrefix(false);
+let tiles=null;
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+function setTiles(){
+ const t=document.documentElement.dataset.theme;
+ const dark=t?t==='dark':darkMQ.matches;
+ if(tiles)tiles.remove();
+ // Ondergrond zonder plaatsnamen en wegnummers (anders verklapt de kaart het antwoord).
+ tiles=L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark?'Dark':'Light'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`,{
+  maxZoom:16,
+  attribution:'Wegen © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Ondergrond © Esri'}).addTo(map);
+}
+setTiles();darkMQ.addEventListener('change',setTiles);
+
+const icon=(cls,html)=>L.divIcon({className:cls,html,iconSize:[0,0]});
+const M={interactive:false,keyboard:false};
+const grp=L.layerGroup().addTo(map);
+const el=layer=>layer.getElement();
+let LV=1,HOME=null,ALL=null,IDS=[],JN=[],RD={},HIT={},SH={},JM=[];
+let S=null,Q=null;
+
+/* Voortgang: per niveau een eigen sleutel; 'snelweg-vrij' onthoudt het hoogste vrijgespeelde niveau. */
+const fresh=()=>({ok:0,streak:0,best:0,hist:[],w:{},done:false});
+const loadS=n=>{try{const s=JSON.parse(localStorage.getItem('snelweg-n'+n));if(s&&s.hist)return Object.assign(fresh(),s)}catch(e){}return fresh()};
+const save=()=>{try{localStorage.setItem('snelweg-n'+LV,JSON.stringify(S))}catch(e){}};
+let VRIJ=1;
+const saveVrij=()=>{try{localStorage.setItem('snelweg-vrij',VRIJ)}catch(e){}};
+try{VRIJ=Math.max(1,+localStorage.getItem('snelweg-vrij')||1)}catch(e){}
+for(let n=1;n<MAXLV;n++)if(loadS(n).done)VRIJ=Math.max(VRIJ,n+1);
+VRIJ=Math.min(VRIJ,MAXLV);saveVrij();
+
+function renderLevels(){
+ $('levels').innerHTML=Object.keys(LEVELS).filter(n=>window.NIVEAUS[n]).map(n=>{
+  const locked=+n>VRIJ;
+  return `<button class="lv" data-n="${n}" aria-current="${+n===LV}" ${locked?'disabled title="Haal eerst 80% op het vorige niveau"':''}>Niveau ${n}<small>${locked?'op slot':LEVELS[n].short}</small></button>`;
+ }).join('');
+ const cur=$('levels').querySelector('[aria-current=true]');
+ if(cur)$('levels').scrollLeft=cur.offsetLeft-$('levels').clientWidth/2+cur.offsetWidth/2;
+}
+
+function loadLevel(n){
+ LV=n;const C=LEVELS[n];
+ grp.clearLayers();
+ // Eerst het kaartbeeld zetten: Leaflet maakt de SVG-elementen pas aan als de kaart een beeld heeft.
+ const ROADS={},CTX=[];JN=[];
+ for(const f of NIVEAUS[n].features){
+  const p=f.properties;
+  if(p.ref){
+   const lines=f.geometry.coordinates.map(l=>l.map(ll));
+   if(p.quiz)ROADS[p.ref]={lines,label:ll(p.label)};else CTX.push(lines);
+  }else if(p.junction)JN.push({n:p.junction,c:ll(f.geometry.coordinates),r:p.roads.slice()});
+ }
+ HOME=L.latLngBounds(C.home);
+ ALL=L.latLngBounds(Object.values(ROADS).flatMap(r=>r.lines.flat())).extend(HOME);
+ // Eerst het startbeeld, dan de grenzen: andersom schuift setMaxBounds het oude (uitgezoomde) beeld
+ // met een animatie die pas na het startbeeld klaar is en het weer overschrijft.
+ map.setMaxBounds(null);map.options.minZoom=0;
+ // Zonder maat (bijv. verborgen tabblad) kan fitBounds niet rekenen; de ResizeObserver past later alsnog.
+ if(map.getSize().x>0)map.fitBounds(HOME,{animate:false});else map.setView(HOME.getCenter(),C.minZoom+1,{animate:false});
+ limits();
+ IDS=Object.keys(ROADS).sort((a,b)=>a.slice(1)-b.slice(1));
+ JN.forEach(j=>j.r.sort((a,b)=>IDS.indexOf(a)-IDS.indexOf(b)));
+ RD={};HIT={};SH={};JM=[];
+ C.city.forEach(([t,lo,la])=>grp.addLayer(L.marker([la,lo],{...M,icon:icon('city',`<span>${t}</span>`)})));
+ CTX.forEach(lines=>grp.addLayer(L.polyline(lines,{className:'ctx',interactive:false})));
+ IDS.forEach(id=>grp.addLayer(L.polyline(ROADS[id].lines,{className:'cas',interactive:false})));
+ IDS.forEach(id=>grp.addLayer(RD[id]=L.polyline(ROADS[id].lines,{className:'rd',interactive:false})));
+ IDS.forEach(id=>{grp.addLayer(HIT[id]=L.polyline(ROADS[id].lines,{className:'hit',bubblingMouseEvents:false}));HIT[id].on('click',()=>answerTap(id))});
+ JN.forEach((j,i)=>grp.addLayer(JM[i]=L.marker(j.c,{...M,icon:icon('jn '+(C.pos[j.n]||''),`<i></i><b>${j.n}</b>`)})));
+ IDS.forEach(id=>grp.addLayer(SH[id]=L.marker(ROADS[id].label,{...M,zIndexOffset:1000,icon:icon('shield',`<span>${id}</span>`)})));
+ IDS.forEach(id=>{el(HIT[id]).dataset.id=id;el(RD[id]).dataset.id=id});
+ S=loadS(n);Q=null;
+ $('lvname').textContent=`Niveau ${n} · ${C.name}`;
+ try{localStorage.setItem('snelweg-niveau',n)}catch(e){}
+ renderLevels();sizeFig();hud();newQ();setFar();
+}
+/* Uitzoomen mag tot de quizwegen helemaal in beeld zijn: die lopen vaak ver buiten het startbeeld door. */
+function limits(){
+ // Via options en niet via setMinZoom: dat start een zoom-animatie die het startbeeld daarna overschrijft.
+ map.setMaxBounds(null);map.options.minZoom=0;  // getBoundsZoom rekent nooit verder uit dan minZoom
+ const z=map.getSize().x>0?Math.floor(map.getBoundsZoom(ALL.pad(.04))*4)/4:LEVELS[LV].minZoom;
+ map.options.minZoom=Math.min(LEVELS[LV].minZoom,z);
+ map.fire('zoomlevelschange');  // zet de -knop goed
+ map.setMaxBounds(ALL.pad(.2));
+}
+// Als de pagina bij het starten nog geen definitieve maat had: opnieuw passen.
+// Te ver uitgezoomd voor leesbare knooppuntnamen in de leerkaart (alleen niveaus met jnZoom).
+const setFar=()=>{const jz=LEVELS[LV]&&LEVELS[LV].jnZoom;fig.classList.toggle('far',!!jz&&map.getZoom()<jz-.5)};
+map.on('zoomend',setFar);
+/* Smal scherm: de kaart krijgt de hoogte die over is tussen de vraag en de antwoordknoppen.
+   clientHeight verandert niet als de adresbalk van de telefoon in- of uitschuift. */
+const WIDE=matchMedia('(min-width:640px) and (min-aspect-ratio:5/4)');
+function sizeFig(){
+ if(WIDE.matches){fig.style.height='';return}
+ const top=fig.getBoundingClientRect().top+scrollY;
+ // Ruimte onder de kaart: de antwoordknoppen (vanaf 550 px breed op één rij), plus speling voor een vraag van drie regels.
+ const room=fig.clientWidth>=550?90:150;
+ fig.style.height=Math.max(260,Math.round(document.documentElement.clientHeight-top-room))+'px';
+}
+addEventListener('resize',sizeFig);WIDE.addEventListener('change',sizeFig);
+if(document.fonts)document.fonts.ready.then(sizeFig);
+// Na een maatwijziging het beeld van de vraag terugzetten (startbeeld, of ingezoomd op het knooppunt).
+function reframe(){
+ const jz=LEVELS[LV].jnZoom;
+ if(Q&&Q.type==='jn'&&jz)map.setView(JN[Q.j].c,jz,{animate:false});else map.fitBounds(HOME,{animate:false});
+}
+new ResizeObserver(()=>{map.invalidateSize();if(HOME&&(!Q||!Q.answered))reframe();if(ALL)limits()}).observe($('map'));
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const weightOf=k=>{const w=S.w[k]||{ok:0,bad:0};return Math.max(.4,1+w.bad*1.5-Math.min(w.ok,4)*.15)};
+function pick(keys,avoid){
+ const ks=keys.filter(k=>k!==avoid);const tot=ks.reduce((s,k)=>s+weightOf(k),0);
+ let r=Math.random()*tot;for(const k of ks){r-=weightOf(k);if(r<=0)return k}return ks[ks.length-1];
+}
+const sh=id=>`<span class="sh">${id}</span>`;
+const roadCls=(id,c)=>{el(RD[id]).setAttribute('class','rd'+(c?' '+c:''));if(c&&c!=='dim')RD[id].bringToFront()};
+
+function clearMap(){
+ IDS.forEach(id=>{el(RD[id]).setAttribute('class','rd');el(SH[id]).classList.remove('on')});
+ JM.forEach(m=>el(m).classList.remove('hl'));
+ fig.classList.remove('tapmode');
+ IDS.forEach(id=>HIT[id].bringToFront());
+}
+function home(){if(!map.getBounds().contains(HOME)||map.getZoom()>map.getBoundsZoom(HOME)+.5)map.flyToBounds(HOME,{duration:.6})}
+function newQ(){
+ clearMap();$('fb').className='fb';$('opts').innerHTML='';
+ const r=Math.random();
+ const lastKey=Q&&Q.key;
+ if(r<.38){
+  const t=pick(IDS,lastKey);Q={type:'tap',t,key:t};
+  $('q').innerHTML=`Tik op de kaart de ${sh(t)} aan`;
+  fig.classList.add('tapmode');
+ }else if(r<.74||!JN.length){
+  const t=pick(IDS,lastKey);Q={type:'name',t,key:t};
+  roadCls(t,'hl');
+  $('q').textContent='Welke snelweg is rood gemarkeerd?';
+  const opts=shuffle([t,...shuffle(IDS.filter(i=>i!==t)).slice(0,3)]);
+  renderOpts(opts.map(o=>({v:o,l:o})));
+ }else{
+  const key=pick(JN.map(j=>'j:'+j.n),lastKey);
+  const ji=JN.findIndex(j=>'j:'+j.n===key),j=JN[ji];
+  Q={type:'jn',t:j.r.join('+'),j:ji,key};
+  el(JM[ji]).classList.add('hl');
+  $('q').innerHTML=`Welke twee snelwegen komen samen bij knooppunt <b>${j.n}</b>?`;
+  const pairs=new Set([Q.t]);
+  while(pairs.size<4){const a=shuffle(IDS.slice()).slice(0,2).sort((x,y)=>IDS.indexOf(x)-IDS.indexOf(y));pairs.add(a.join('+'))}
+  renderOpts(shuffle([...pairs]).map(p=>({v:p,l:p.replace('+',' & ')})));
+ }
+ const jz=LEVELS[LV].jnZoom;
+ if(Q.type==='jn'&&jz)map.flyTo(JN[Q.j].c,jz,{duration:.6});else home();
+}
+function renderOpts(list){
+ $('opts').innerHTML=list.map(o=>`<button class="opt" data-v="${o.v}">${o.l}</button>`).join('');
+}
+function record(key,good){
+ const w=S.w[key]||(S.w[key]={ok:0,bad:0});good?w.ok++:w.bad++;
+ S.hist.push(good?1:0);if(S.hist.length>20)S.hist.shift();
+ if(good){S.ok++;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;
+ const acc=S.hist.reduce((a,b)=>a+b,0)/20;
+ if(S.hist.length>=20&&acc>=.8){
+  if(!S.done)setTimeout(()=>$('done').scrollIntoView({behavior:'smooth',block:'nearest'}),400);
+  S.done=true;
+  if(LV<MAXLV&&VRIJ<LV+1){VRIJ=LV+1;saveVrij();renderLevels()}
+ }
+ save();hud();
+}
+function hud(){
+ $('sc').textContent=S.ok;$('st').textContent=S.streak;$('bs').textContent=S.best;
+ $('pb').style.width=Math.round(S.hist.reduce((a,b)=>a+b,0)/20*100)+'%';
+ $('done').classList.toggle('show',!!S.done);
+ if(S.done){
+  const nx=LV+1,has=LV<MAXLV;
+  $('dt').textContent=`Niveau ${LV} gehaald!`;
+  $('dx').textContent=`Je kent ${({1:'de Ring Rotterdam',5:'de hele Randstad'})[LV]||LEVELS[LV].name}: minstens 80% goed van je laatste 20 antwoorden. `+
+   (has?`Niveau ${nx} (${LEVELS[nx].name}) is vrijgespeeld.`:`Niveau ${nx} komt nog.`);
+  $('nextlvl').hidden=!has;
+  if(has)$('nextlvl').textContent=`Naar niveau ${nx}: ${LEVELS[nx].name}`;
+ }
+}
+function feedback(good,head,text){
+ $('fb').className='fb show'+(good?'':' wrong');
+ $('fbt').textContent=head;$('fbx').textContent=text;
+ $('next').focus({preventScroll:true});
+}
+function answerTap(id){
+ if(!Q||Q.type!=='tap'||Q.answered)return;
+ Q.answered=true;fig.classList.remove('tapmode');
+ const t=Q.t,good=id===t;
+ IDS.forEach(i=>{if(i!==t&&i!==id)roadCls(i,'dim')});
+ if(!good){roadCls(id,'bad');el(SH[id]).classList.add('on')}
+ roadCls(t,'ok');el(SH[t]).classList.add('on');
+ record(t,good);
+ feedback(good,good?'Goed zo!':`Dat was de ${id}. De ${t} is groen.`,FACTS[t]||'');
+ $('fb').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function answerOpt(btn){
+ if(!Q||Q.answered)return;Q.answered=true;
+ const v=btn.dataset.v,good=v===Q.t;
+ document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.v===Q.t)b.classList.add('ok')});
+ if(!good)btn.classList.add('bad');
+ if(Q.type==='name'){
+  roadCls(Q.t,'ok');el(SH[Q.t]).classList.add('on');
+  record(Q.t,good);
+  feedback(good,good?'Goed zo!':`Nee, dit is de ${Q.t}.`,FACTS[Q.t]||'');
+ }else{
+  const j=JN[Q.j];j.r.forEach(r=>{roadCls(r,'ok');el(SH[r]).classList.add('on')});
+  record(Q.key,good);
+  feedback(good,good?'Goed zo!':`Nee, bij knooppunt ${j.n} komen de ${j.r[0]} en de ${j.r[1]} samen.`,
+   `Knooppunt ${j.n} verbindt de ${j.r[0]} en de ${j.r[1]}. Op de kaart zijn ze nu groen.`);
+ }
+ $('fb').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)answerOpt(b)});
+$('next').addEventListener('click',()=>{if(!WIDE.matches&&scrollY>0)scrollTo({top:0,behavior:'smooth'});newQ()});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled&&+b.dataset.n!==LV)loadLevel(+b.dataset.n)});
+$('nextlvl').addEventListener('click',()=>{loadLevel(LV+1);window.scrollTo({top:0,behavior:'smooth'})});
+$('study').addEventListener('click',e=>{const on=fig.classList.toggle('study');e.currentTarget.setAttribute('aria-pressed',on)});
+let armed=false;
+$('reset').addEventListener('click',e=>{
+ if(!armed){armed=true;e.currentTarget.textContent='Zeker weten? Tik nog een keer';setTimeout(()=>{armed=false;$('reset').textContent='Dit niveau opnieuw'},3000);return}
+ S=fresh();save();hud();armed=false;e.currentTarget.textContent='Dit niveau opnieuw';newQ();
+});
+let start=1;
+try{start=+localStorage.getItem('snelweg-niveau')||1}catch(e){}
+loadLevel(Math.min(Math.max(1,start),VRIJ));
+}
+</script>
+</body>
+</html>
